@@ -129,6 +129,43 @@ async def test_rejected_login_while_running(hass, setup_integration, aioclient_m
     assert not reauth_flows(hass)
 
 
+async def _poll_with_counters(hass, entry, aioclient_mock, device_data, total, soft):
+    """Poll again with new total (register 8) and soft water (register 9) in L."""
+    registers = device_data["data"][0]["data"][0]["data"]
+    registers["8"]["data"] = total.to_bytes(4, "little").hex().upper()
+    registers["9"]["data"] = soft.to_bytes(4, "little").hex().upper()
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(f"{BASE_URL}?command=get+device+data", json=device_data)
+    aioclient_mock.get(f"{BASE_URL}?command=get+error+messages", json={"data": []})
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    return float(state(hass, "sensor", "hard_water").state)
+
+
+@pytest.mark.parametrize(
+    ("total", "soft", "hard"),
+    [
+        # soft water counted a litre before total water: keep the last value
+        (667249, 439494, 227.756),
+        # both counters moved on: new difference
+        (667254, 439494, 227.76),
+        # device counters were reset: follow them down
+        (10000, 5000, 5.0),
+    ],
+)
+async def test_hard_water_never_drops(
+    hass, setup_integration, aioclient_mock, device_data, total, soft, hard
+):
+    """Hard water is a difference of two counters that do not update together."""
+    assert float(state(hass, "sensor", "hard_water").state) == 227.756
+    assert (
+        await _poll_with_counters(
+            hass, setup_integration, aioclient_mock, device_data, total, soft
+        )
+        == hard
+    )
+
+
 async def test_offline_cloud_retries(hass, config_entry, aioclient_mock):
     aioclient_mock.get(f"{BASE_URL}?command=login", status=500)
     config_entry.add_to_hass(hass)
