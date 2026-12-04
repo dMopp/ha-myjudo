@@ -6,7 +6,12 @@ from collections.abc import Mapping
 import logging
 from typing import Any
 
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, OptionsFlow
+from homeassistant.config_entries import (
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlow,
+    OptionsFlowWithReload,
+)
 from homeassistant.const import CONF_PASSWORD, CONF_SCAN_INTERVAL, CONF_USERNAME
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -146,8 +151,11 @@ class JudoConfigFlow(ConfigFlow, domain=DOMAIN):
         return JudoOptionsFlow()
 
 
-class JudoOptionsFlow(OptionsFlow):
-    """Options: polling interval, device variant and sodium limit."""
+class JudoOptionsFlow(OptionsFlowWithReload):
+    """Options: polling interval, device variant and sodium limit.
+
+    Home Assistant reloads the entry itself when the options change.
+    """
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None

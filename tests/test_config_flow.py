@@ -1,5 +1,7 @@
 """Tests for the config and options flow."""
 
+from datetime import timedelta
+
 from homeassistant import config_entries
 from homeassistant.const import CONF_PASSWORD, CONF_SCAN_INTERVAL, CONF_USERNAME
 from homeassistant.data_entry_flow import FlowResultType
@@ -94,7 +96,7 @@ async def test_already_configured(hass, setup_integration):
     assert result["reason"] == "already_configured"
 
 
-async def test_reauth(hass, setup_integration):
+async def test_reauth(hass, setup_integration, caplog):
     result = await setup_integration.start_reauth_flow(hass)
     assert result["step_id"] == "reauth_confirm"
     result = await hass.config_entries.flow.async_configure(
@@ -103,6 +105,10 @@ async def test_reauth(hass, setup_integration):
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reauth_successful"
     assert setup_integration.data[CONF_PASSWORD] == "new"
+    await hass.async_block_till_done()
+    assert setup_integration.state is config_entries.ConfigEntryState.LOADED
+    # HA reloads the entry itself; an own update listener is deprecated
+    assert "update listener" not in caplog.text
 
 
 async def test_options(hass, setup_integration):
@@ -120,6 +126,9 @@ async def test_options(hass, setup_integration):
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     assert setup_integration.options == options
+    # The entry was reloaded with the new options
+    assert setup_integration.state is config_entries.ConfigEntryState.LOADED
+    assert setup_integration.runtime_data.update_interval == timedelta(seconds=60)
 
 
 @pytest.mark.parametrize(

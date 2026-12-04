@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "description": "Log in with your JU-Control account (the JU-Control app, ju-control.app and myjudo.eu use the same login).",
+        "description": "Log in with your JU-Control account (the JU-Control app, ju-control.app and myjudo.eu use the same login). Written for devices with JUDO's older connectivity module, which reports to this cloud. For the newer Connectivity-Modul WLAN, its local REST API is usually the better choice.",
         "data": {
           "username": "Username",
           "password": "Password",

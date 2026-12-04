@@ -177,8 +177,8 @@ TEXT = {
         "step": {
             "user": {
                 "description": (
-                    "Log in with your JU-Control account (the JU-Control app, ju-control.app and myjudo.eu use the same login).",
-                    "Mit dem JU-Control-Konto anmelden (JU-Control-App, ju-control.app und myjudo.eu nutzen dieselbe Anmeldung).",
+                    "Log in with your JU-Control account (the JU-Control app, ju-control.app and myjudo.eu use the same login). Written for devices with JUDO's older connectivity module, which reports to this cloud. For the newer Connectivity-Modul WLAN, its local REST API is usually the better choice.",
+                    "Mit dem JU-Control-Konto anmelden (JU-Control-App, ju-control.app und myjudo.eu nutzen dieselbe Anmeldung). Geschrieben für Anlagen mit dem älteren JUDO-Konnektivitätsmodul, das an diese Cloud meldet. Für das neuere Connectivity-Modul WLAN ist dessen lokale REST-API meist die bessere Wahl.",
                 ),
                 "data": {
                     "username": ("Username", "Benutzername"),

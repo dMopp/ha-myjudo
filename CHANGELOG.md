@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.3] - 2026-12-04
+
+### Fixed
+- Home Assistant now reloads the integration itself after the options or the password change (`OptionsFlowWithReload`). The integration's own update listener caused a second reload and the warning "has an update listener and should use it for scheduling a reload", which stops working in Home Assistant 2026.12 (#5)
+- Gives up on connecting to the cloud after 10 s instead of 30 s while JUDO's servers accept no connections
+
+### Changed
+- Requires Home Assistant 2025.8 or newer
+- README and setup dialog say that the integration was written for devices with JUDO's older connectivity module and point owners of the newer Connectivity-Modul WLAN to its local REST API
+- New [docs/API.md](docs/API.md) with everything known about the JU-Control cloud interface: servers, login, requests, write commands and registers. README explains what to check when the device shows as offline
+
 ## [0.3.2] - 2026-11-11
 
 ### Changed

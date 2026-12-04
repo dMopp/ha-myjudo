@@ -6,6 +6,8 @@ Unofficial Home Assistant integration for JUDO water softeners with leakage prot
 
 No MQTT broker, no AppDaemon, no extra hardware: log in with your JU-Control account and the integration polls the cloud. The JU-Control app, ju-control.app and the older myjudo.eu website share the same login and server (`www.myjudo.eu/interface/`), so existing myjudo.eu accounts keep working.
 
+Written for devices with JUDO's **older connectivity module**, which reports to the JU-Control cloud (tested with an i-soft safe). JUDO's newer **Connectivity-Modul WLAN** offers a documented local REST API; for such devices a local integration like [judo_rest_api](https://github.com/OStrama/judo_rest_api) is usually the better choice. Whether they work with this integration has not been tested. What is known about the cloud interface is collected in [docs/API.md](docs/API.md).
+
 > Not affiliated with or endorsed by JUDO Wasseraufbereitung GmbH. JUDO and the JUDO logo are trademarks of their owner. The JU-Control cloud interface is undocumented and may change at any time.
 
 ## Features
@@ -53,6 +55,10 @@ Daily or monthly consumption: create a *Utility meter* helper on the *Total wate
 ## Login problems and cloud maintenance
 
 The cloud also rejects valid logins while JUDO maintains its servers. The integration therefore keeps retrying for an hour and only then asks for the password again (a notice appears under *Settings → Devices & services*). As soon as a login works again, the entities come back by themselves and an open password prompt is withdrawn.
+
+## Device shows as offline
+
+*Cloud connection* off means the device itself has lost its link to JUDO, not Home Assistant. On the tested device, the connectivity module talks TLS to `conel-ewac.judo.eu` on port 8585. If the JU-Control app shows the device as offline too, check that a firewall lets this through; strict firewalls have been seen dropping the connection because the module announces a very small TCP window.
 
 ## Migrating from the getjudo AppDaemon/MQTT script
 

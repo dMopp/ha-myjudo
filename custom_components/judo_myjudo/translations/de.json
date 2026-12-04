@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "description": "Mit dem JU-Control-Konto anmelden (JU-Control-App, ju-control.app und myjudo.eu nutzen dieselbe Anmeldung).",
+        "description": "Mit dem JU-Control-Konto anmelden (JU-Control-App, ju-control.app und myjudo.eu nutzen dieselbe Anmeldung). Geschrieben für Anlagen mit dem älteren JUDO-Konnektivitätsmodul, das an diese Cloud meldet. Für das neuere Connectivity-Modul WLAN ist dessen lokale REST-API meist die bessere Wahl.",
         "data": {
           "username": "Benutzername",
           "password": "Passwort",
