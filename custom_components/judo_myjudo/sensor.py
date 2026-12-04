@@ -12,6 +12,7 @@ from homeassistant.components.sensor import (
     SensorDeviceClass,
     SensorEntity,
     SensorEntityDescription,
+    SensorExtraStoredData,
     SensorStateClass,
 )
 from homeassistant.const import (
@@ -93,7 +94,9 @@ async def async_setup_entry(
     entities: list[SensorEntity] = []
     for serial in coordinator.data:
         entities.extend(
-            JudoSensor(coordinator, serial, desc)
+            (JudoHardWaterSensor if desc.key == "hard_water" else JudoSensor)(
+                coordinator, serial, desc
+            )
             for desc in SENSORS
             if has_value(coordinator, serial, desc.key)
         )
@@ -136,6 +139,86 @@ class JudoSensor(JudoEntity, SensorEntity):
     @property
     def native_value(self) -> Any:
         return self.device.values.get(self.value_key)
+
+
+@dataclass
+class JudoHardWaterStoredData(SensorExtraStoredData):
+    """Last hard water value plus the total water it was computed from."""
+
+    total_water: int | None = None
+
+    def as_dict(self) -> dict[str, Any]:
+        return {**super().as_dict(), "total_water": self.total_water}
+
+
+class JudoHardWaterSensor(JudoSensor, RestoreSensor):
+    """Hard water that never drops between two polls, even across restarts.
+
+    Hard water is total minus soft water, and the device does not always
+    update both counters at the same time: soft water can already count a
+    litre that total water has not yet. The difference then drops by a litre
+    for one poll, which the statistics would take for a meter reset. Keep the
+    last value unless total water dropped too, i.e. the device's counters were
+    really reset. The last values are restored after a restart.
+    """
+
+    def __init__(
+        self,
+        coordinator: JudoCoordinator,
+        serial: str,
+        description: JudoSensorDescription,
+    ) -> None:
+        super().__init__(coordinator, serial, description)
+        self._last_hard: int | None = None
+        self._last_total: int | None = None
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        if (extra := await self.async_get_last_extra_data()) is not None:
+            data = extra.as_dict()
+            hard = data.get("native_value")
+            total = data.get("total_water")
+            if (
+                data.get("native_unit_of_measurement") == UnitOfVolume.LITERS
+                and isinstance(hard, int)
+                and isinstance(total, int)
+            ):
+                self._last_hard = hard
+                self._last_total = total
+        self._track()
+
+    def _track(self) -> None:
+        values = self.device.values if self.device else {}
+        hard = values.get("hard_water")
+        total = values.get("total_water")
+        if hard is None or total is None:
+            self._attr_native_value = hard
+            return
+        if (
+            self._last_hard is not None
+            and self._last_total is not None
+            and hard < self._last_hard
+            and total >= self._last_total
+        ):
+            hard = self._last_hard
+        self._last_hard = hard
+        self._last_total = total
+        self._attr_native_value = hard
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        self._track()
+        super()._handle_coordinator_update()
+
+    @property
+    def native_value(self) -> int | None:
+        return self._attr_native_value
+
+    @property
+    def extra_restore_state_data(self) -> JudoHardWaterStoredData:
+        return JudoHardWaterStoredData(
+            self._last_hard, UnitOfVolume.LITERS, self._last_total
+        )
 
 
 class JudoTimestampSensor(JudoEntity, SensorEntity):
