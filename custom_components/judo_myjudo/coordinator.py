@@ -93,30 +93,7 @@ class JudoCoordinator(DataUpdateCoordinator[dict[str, JudoDevice]]):
             }
         for serial, device in devices.items():
             device.message = messages.get(serial)
-            self._keep_hard_water_rising(serial, device)
         return devices
-
-    def _keep_hard_water_rising(self, serial: str, device: JudoDevice) -> None:
-        """Do not let hard water drop between two polls.
-
-        Hard water is total minus soft water, and the device does not always
-        update both counters at the same time: soft water can already count a
-        litre that total water has not yet. The difference then drops by a
-        litre for one poll, which the statistics would take for a meter reset.
-        Keep the last value unless total water dropped too, i.e. the device's
-        counters were really reset.
-        """
-        old = self.data.get(serial) if self.data else None
-        if old is None:
-            return
-        new_hard = device.values.get("hard_water")
-        old_hard = old.values.get("hard_water")
-        new_total = device.values.get("total_water")
-        old_total = old.values.get("total_water")
-        if None in (new_hard, old_hard, new_total, old_total):
-            return
-        if new_hard < old_hard and new_total >= old_total:
-            device.values["hard_water"] = old_hard
 
     def _handle_auth_failure(self) -> None:
         """Ask for a new password once logins failed for longer than AUTH_GRACE."""

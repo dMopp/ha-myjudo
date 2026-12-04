@@ -4,10 +4,14 @@ from datetime import timedelta
 
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
 from homeassistant.const import ATTR_ENTITY_ID
+from homeassistant.core import State
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 import pytest
+from pytest_homeassistant_custom_component.common import (
+    mock_restore_cache_with_extra_data,
+)
 
 from custom_components.judo_myjudo.api import BASE_URL
 from custom_components.judo_myjudo.const import (
@@ -163,6 +167,78 @@ async def test_hard_water_never_drops(
             hass, setup_integration, aioclient_mock, device_data, total, soft
         )
         == hard
+    )
+
+
+HARD_WATER = "sensor.judo_hard_water"
+
+
+@pytest.mark.parametrize(
+    ("restored", "hard"),
+    [
+        # restored a litre above the fixture value, counters unchanged: keep it
+        ({"native_value": 227757, "total_water": 667249}, 227.757),
+        # restored total above the current one: the device was reset, follow it
+        ({"native_value": 300000, "total_water": 700000}, 227.756),
+        # nothing restored: plain value
+        (None, 227.756),
+        # stored in another unit: ignore it
+        (
+            {
+                "native_value": 300000,
+                "total_water": 667249,
+                "native_unit_of_measurement": "m³",
+            },
+            227.756,
+        ),
+    ],
+)
+async def test_hard_water_restored_after_restart(
+    hass, config_entry, mock_api, restored, hard
+):
+    """The last hard water value survives a restart of Home Assistant."""
+    if restored is not None:
+        mock_restore_cache_with_extra_data(
+            hass,
+            [
+                (
+                    State(HARD_WATER, str(restored["native_value"])),
+                    {"native_unit_of_measurement": "L", **restored},
+                )
+            ],
+        )
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert state(hass, "sensor", "hard_water").entity_id == HARD_WATER
+    assert float(state(hass, "sensor", "hard_water").state) == hard
+
+
+async def test_hard_water_after_restart_then_drop(
+    hass, config_entry, aioclient_mock, mock_api, device_data
+):
+    """Restored values also guard the first polls after a restart."""
+    mock_restore_cache_with_extra_data(
+        hass,
+        [
+            (
+                State(HARD_WATER, "227756"),
+                {
+                    "native_value": 227756,
+                    "native_unit_of_measurement": "L",
+                    "total_water": 667249,
+                },
+            )
+        ],
+    )
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert (
+        await _poll_with_counters(
+            hass, config_entry, aioclient_mock, device_data, 667249, 439494
+        )
+        == 227.756
     )
 
 

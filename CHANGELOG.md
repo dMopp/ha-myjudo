@@ -3,7 +3,7 @@
 ## [0.3.4] - 2026-12-04
 
 ### Fixed
-- Hard water no longer drops by a litre now and then. It is total minus soft water, and the device does not always update both counters at the same time; Home Assistant took the short drop for a meter reset ("state class total_increasing, but its state is not strictly increasing"). The sensor now keeps its last value until the counters agree again, and only follows a drop when total water drops too
+- Hard water no longer drops by a litre now and then. It is total minus soft water, and the device does not always update both counters at the same time; Home Assistant took the short drop for a meter reset ("state class total_increasing, but its state is not strictly increasing"). The sensor now keeps its last value until the counters agree again, also across a restart of Home Assistant, and only follows a drop when total water drops too
 
 ## [0.3.3] - 2026-12-04
 
