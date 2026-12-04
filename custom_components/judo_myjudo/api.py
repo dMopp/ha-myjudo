@@ -1,9 +1,11 @@
 """Client for the JUDO JU-Control cloud.
 
-The JU-Control app and its web version (https://www.ju-control.app) talk to the
-interface at www.myjudo.eu/interface/ (see config/config.js and js/connection.js
-of the web app). It is not officially documented. Register indices and byte
-offsets were taken from the community project "getjudo" by ShapeLabs
+Written for devices with JUDO's older connectivity module, which report to this
+cloud. The JU-Control app and its web version (https://www.ju-control.app) talk
+to the interface at www.myjudo.eu/interface/ (server "knm" in config/config.js
+and js/connection.js of the web app). It is not officially documented; see
+docs/API.md for everything known about it. Register indices and byte offsets
+were taken from the community project "getjudo" by ShapeLabs
 (https://github.com/www-ShapeLabs-de/Judo-i-soft-save-plus-to-mqtt-bridge),
 checked against the decoder of the JU-Control web app and verified against a
 live i-soft safe device.
@@ -24,7 +26,9 @@ import aiohttp
 _LOGGER = logging.getLogger(__name__)
 
 BASE_URL = "https://www.myjudo.eu/interface/"
-TIMEOUT = aiohttp.ClientTimeout(total=30)
+# While the cloud is down it may accept no connections at all; give up on the
+# connection sooner than on a slow answer.
+TIMEOUT = aiohttp.ClientTimeout(total=30, connect=10)
 # Application key the JU-Control web app sends with its login
 APPLICATION = "JC"
 # The cloud reports timestamps in German local time without an offset.
@@ -178,7 +182,10 @@ class JudoClient:
     ) -> None:
         self._session = session
         self._username = username
-        self._password_md5 = hashlib.md5(  # the API expects the MD5 of the password
+        # The login of this server only takes the MD5 of the password, the
+        # JU-Control app hashes it the same way. A plain password login
+        # ("loginNoHash") exists only for JUDO's other server, see docs/API.md.
+        self._password_md5 = hashlib.md5(
             password.encode("utf-8"), usedforsecurity=False
         ).hexdigest()
         self._token: str | None = None
