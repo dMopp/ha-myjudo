@@ -22,9 +22,7 @@ class JudoEntity(CoordinatorEntity[JudoCoordinator]):
         self.serial = serial
         self._attr_unique_id = f"{serial}_{key}"
         self._attr_translation_key = key
-        device = coordinator.data.get(serial)
-        if device is None:
-            raise ValueError(f"Device {serial} not found in coordinator data")
+        device = coordinator.data[serial]
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, serial)},
             manufacturer=MANUFACTURER,
@@ -38,23 +36,22 @@ class JudoEntity(CoordinatorEntity[JudoCoordinator]):
 
     @property
     def device(self) -> JudoDevice:
-        return self.coordinator.data.get(self.serial)
+        """Only valid while the entity is available."""
+        return self.coordinator.data[self.serial]
 
     @property
     def available(self) -> bool:
-        if not super().available:
-            return False
-        device = self.device
-        if device is None:
-            return False
-        if self.value_key is None:
-            return True
-        return device.values.get(self.value_key) is not None
+        # A device that is no longer on the account makes its entities unavailable
+        device = self.coordinator.data.get(self.serial)
+        return (
+            super().available
+            and device is not None
+            and (
+                self.value_key is None or device.values.get(self.value_key) is not None
+            )
+        )
 
 
 def has_value(coordinator: JudoCoordinator, serial: str, key: str) -> bool:
     """Only create entities for values the device actually reports."""
-    device = coordinator.data.get(serial)
-    if device is None:
-        return False
-    return device.values.get(key) is not None
+    return coordinator.data[serial].values.get(key) is not None

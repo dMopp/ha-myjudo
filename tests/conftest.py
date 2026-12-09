@@ -38,17 +38,29 @@ def error_messages() -> dict[str, Any]:
     return load_fixture("error_messages.json")
 
 
+LOGIN_OK: dict[str, Any] = {"json": {"status": "ok", "token": "TOKEN"}}
+
+
+def mock_cloud(
+    aioclient_mock: AiohttpClientMocker,
+    device_data: dict[str, Any],
+    error_messages: dict[str, Any],
+    login: dict[str, Any] = LOGIN_OK,
+) -> None:
+    """Answer like the JU-Control cloud; `login` is the answer to logins."""
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(f"{BASE_URL}?command=login", **login)
+    aioclient_mock.get(f"{BASE_URL}?command=get+device+data", json=device_data)
+    aioclient_mock.get(f"{BASE_URL}?command=get+error+messages", json=error_messages)
+    aioclient_mock.get(f"{BASE_URL}?command=write+data", json={"status": "ok"})
+
+
 @pytest.fixture
 def mock_api(
     aioclient_mock: AiohttpClientMocker, device_data, error_messages
 ) -> AiohttpClientMocker:
     """Answer login, device data, message log and writes like the JU-Control cloud does."""
-    aioclient_mock.get(
-        f"{BASE_URL}?command=login", json={"status": "ok", "token": "TOKEN"}
-    )
-    aioclient_mock.get(f"{BASE_URL}?command=get+device+data", json=device_data)
-    aioclient_mock.get(f"{BASE_URL}?command=get+error+messages", json=error_messages)
-    aioclient_mock.get(f"{BASE_URL}?command=write+data", json={"status": "ok"})
+    mock_cloud(aioclient_mock, device_data, error_messages)
     return aioclient_mock
 
 

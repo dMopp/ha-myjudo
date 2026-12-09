@@ -39,10 +39,10 @@ from .const import (
     DEFAULT_SODIUM_LIMIT,
     DOMAIN,
     SODIUM_PER_DH,
+    UNIT_HARDNESS,
 )
 from .coordinator import JudoConfigEntry, JudoCoordinator
 from .entity import JudoEntity, has_value
-from .sensor import HARDNESS
 
 PARALLEL_UPDATES = 1
 
@@ -110,7 +110,7 @@ NUMBERS: tuple[JudoNumberDescription, ...] = (
         native_min_value=1,
         native_max_value=30,
         native_step=1,
-        native_unit_of_measurement=HARDNESS,
+        native_unit_of_measurement=UNIT_HARDNESS,
         write=_write_hardness,
     ),
     JudoNumberDescription(

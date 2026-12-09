@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.4.0] - 2026-12-09
+
+Brought in line with Home Assistant's official integration rules (core `AGENTS.md`, the integration guidelines and the Integration Quality Scale).
+
+### Changed
+- **The update interval is no longer an option.** The cloud is polled every 30 seconds, as before by default. A custom interval set in the options is removed on the first start; for an extra update, call the *Update entity* action
+- Error messages are fully translated. Before, they ended in an English detail from the cloud (e.g. "Server answered: …"); now they say whether the cloud could not be reached, refused the request or rejected the login. The details are in the debug log
+- Setup and password dialogs explain each field
+
+### Fixed
+- The error shown when a device is no longer on the account had no text
+- The *Last regeneration* sensor no longer raises an error on every update once its device is removed from the account
+
 ## [0.3.4] - 2026-12-04
 
 ### Fixed

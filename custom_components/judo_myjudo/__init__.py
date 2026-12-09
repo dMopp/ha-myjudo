@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
-from homeassistant.const import CONF_PASSWORD, CONF_USERNAME, Platform
+from homeassistant.const import (
+    CONF_PASSWORD,
+    CONF_SCAN_INTERVAL,
+    CONF_USERNAME,
+    Platform,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
@@ -45,6 +50,11 @@ async def async_migrate_entry(hass: HomeAssistant, entry: JudoConfigEntry) -> bo
         softwell_p = options.pop(CONF_SOFTWELL_P, False)
         options[CONF_MODEL] = MODEL_SOFTWELL_P if softwell_p else MODEL_AUTO
         hass.config_entries.async_update_entry(entry, options=options, minor_version=2)
+    if entry.minor_version < 3:
+        # 1.3: the polling interval is no longer an option
+        options = dict(entry.options)
+        options.pop(CONF_SCAN_INTERVAL, None)
+        hass.config_entries.async_update_entry(entry, options=options, minor_version=3)
     return True
 
 

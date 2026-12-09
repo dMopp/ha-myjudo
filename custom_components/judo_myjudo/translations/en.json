@@ -9,6 +9,8 @@
           "model": "Model"
         },
         "data_description": {
+          "username": "The login name of your JU-Control account.",
+          "password": "The password of your JU-Control account.",
           "model": "Leave on Automatic if unsure. Can be changed later under Configure."
         }
       },
@@ -17,6 +19,9 @@
         "description": "The login for {username} was rejected. Enter the current password.",
         "data": {
           "password": "Password"
+        },
+        "data_description": {
+          "password": "The current password of your JU-Control account."
         }
       }
     },
@@ -34,7 +39,6 @@
     "step": {
       "init": {
         "data": {
-          "scan_interval": "Update interval",
           "model": "Model",
           "sodium_input": "Sodium in raw water",
           "sodium_limit": "Sodium limit"
@@ -51,11 +55,17 @@
     "auth_failed": {
       "message": "The JU-Control cloud rejected the login. Retrying; if this lasts longer than an hour, you will be asked for the password."
     },
-    "update_failed": {
-      "message": "Could not read data from the JU-Control cloud: {error}"
+    "cannot_connect": {
+      "message": "The JU-Control cloud could not be reached."
     },
-    "write_failed": {
-      "message": "Could not send the command to the JU-Control cloud: {error}"
+    "server_error": {
+      "message": "The JU-Control cloud refused the request."
+    },
+    "login_rejected": {
+      "message": "The JU-Control cloud rejected the login."
+    },
+    "device_not_found": {
+      "message": "Device {serial} is no longer reported by the JU-Control cloud."
     },
     "sodium_limit": {
       "message": "This hardness would give {sodium} mg/L sodium (limit {limit} mg/L). Choose at least {minimum} °dH."
