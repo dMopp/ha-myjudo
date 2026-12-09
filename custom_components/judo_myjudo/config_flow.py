@@ -12,7 +12,7 @@ from homeassistant.config_entries import (
     OptionsFlow,
     OptionsFlowWithReload,
 )
-from homeassistant.const import CONF_PASSWORD, CONF_SCAN_INTERVAL, CONF_USERNAME
+from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
@@ -33,11 +33,9 @@ from .const import (
     CONF_MODEL,
     CONF_SODIUM_INPUT,
     CONF_SODIUM_LIMIT,
-    DEFAULT_SCAN_INTERVAL,
     DEFAULT_SODIUM_INPUT,
     DEFAULT_SODIUM_LIMIT,
     DOMAIN,
-    MIN_SCAN_INTERVAL,
     MODEL_AUTO,
     MODELS,
 )
@@ -71,7 +69,7 @@ class JudoConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle a config flow for JUDO myjudo."""
 
     VERSION = 1
-    MINOR_VERSION = 2
+    MINOR_VERSION = 3
 
     async def _validate(self, username: str, password: str) -> str | None:
         """Try to log in. Return an error key or None."""
@@ -152,7 +150,7 @@ class JudoConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class JudoOptionsFlow(OptionsFlowWithReload):
-    """Options: polling interval, device variant and sodium limit.
+    """Options: device variant and sodium limit.
 
     Home Assistant reloads the entry itself when the options change.
     """
@@ -164,17 +162,6 @@ class JudoOptionsFlow(OptionsFlowWithReload):
             return self.async_create_entry(data=user_input)
         schema = vol.Schema(
             {
-                vol.Required(
-                    CONF_SCAN_INTERVAL, default=DEFAULT_SCAN_INTERVAL
-                ): NumberSelector(
-                    NumberSelectorConfig(
-                        min=MIN_SCAN_INTERVAL,
-                        max=3600,
-                        step=1,
-                        unit_of_measurement="s",
-                        mode=NumberSelectorMode.BOX,
-                    )
-                ),
                 vol.Required(CONF_MODEL, default=MODEL_AUTO): MODEL_SELECTOR,
                 vol.Required(
                     CONF_SODIUM_INPUT, default=DEFAULT_SODIUM_INPUT

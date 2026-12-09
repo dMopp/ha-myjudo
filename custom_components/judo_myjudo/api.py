@@ -66,6 +66,10 @@ class JudoConnectionError(JudoError):
     """Network problem or unexpected answer."""
 
 
+class JudoServerError(JudoConnectionError):
+    """The cloud answered, but refused the request."""
+
+
 @dataclass
 class JudoMessage:
     """Latest warning or error from the device message log."""
@@ -244,7 +248,7 @@ class JudoClient:
                 _LOGGER.debug("Token expired, logging in again")
                 self._token = None
                 continue
-            raise JudoConnectionError(f"Server answered: {data.get('data')}")
+            raise JudoServerError(f"Server answered: {data.get('data')}")
         raise JudoConnectionError("Unreachable")  # pragma: no cover
 
     async def get_devices(self, softwell_p: bool | None) -> dict[str, JudoDevice]:

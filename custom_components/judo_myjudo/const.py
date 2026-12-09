@@ -1,5 +1,6 @@
 """Constants for the JUDO myjudo integration."""
 
+from datetime import timedelta
 from typing import Final
 
 DOMAIN: Final = "judo_myjudo"
@@ -20,12 +21,14 @@ MODEL_NAMES: Final = {
 CONF_SODIUM_INPUT: Final = "sodium_input"
 CONF_SODIUM_LIMIT: Final = "sodium_limit"
 
-DEFAULT_SCAN_INTERVAL: Final = 30
-MIN_SCAN_INTERVAL: Final = 15
+# Polling is not user-configurable (Home Assistant integration rules); use the
+# homeassistant.update_entity action for extra updates.
+SCAN_INTERVAL: Final = timedelta(seconds=30)
 DEFAULT_SODIUM_INPUT: Final = 0.0
 DEFAULT_SODIUM_LIMIT: Final = 200.0
 # Sodium added per °dH of softening (mg/L)
 SODIUM_PER_DH: Final = 8.2
+UNIT_HARDNESS: Final = "°dH"
 
 # Codes of the device message log, prefixed with their type (w = warning, e = error)
 MESSAGE_CODES: Final = [

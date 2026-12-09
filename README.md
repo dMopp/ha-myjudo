@@ -45,10 +45,11 @@ Copy `custom_components/judo_myjudo` into your `config/custom_components` folder
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| Update interval | 30 s | How often the JU-Control cloud is polled (min. 15 s). |
 | Model | Automatic | Selects which registers are read: *i-soft safe / safe+* or *SOFTwell P*. Automatic detects a SOFTwell P by its missing leakage protection data. |
 | Sodium in raw water | 0 mg/L | If set, target hardness values that would push sodium over the limit are refused. Ask your water supplier. 0 disables the check. |
 | Sodium limit | 200 mg/L | Legal limit in Germany. |
+
+The JU-Control cloud is polled every 30 seconds. Following the Home Assistant integration rules this is not an option; for an extra update in between, call the *Update entity* action (`homeassistant.update_entity`) on one of the entities.
 
 Daily or monthly consumption: create a *Utility meter* helper on the *Total water* sensor.
 

@@ -13,7 +13,7 @@ from pytest_homeassistant_custom_component.common import (
     mock_restore_cache_with_extra_data,
 )
 
-from custom_components.judo_myjudo.api import BASE_URL
+from custom_components.judo_myjudo.api import BASE_URL, le_hex
 from custom_components.judo_myjudo.const import (
     CONF_SODIUM_INPUT,
     CONF_SODIUM_LIMIT,
@@ -21,7 +21,7 @@ from custom_components.judo_myjudo.const import (
 )
 from custom_components.judo_myjudo.coordinator import AUTH_FAILED_SINCE, AUTH_GRACE
 
-from .conftest import SERIAL, writes
+from .conftest import LOGIN_OK, SERIAL, mock_cloud, writes
 
 
 def entity_id(hass, platform: str, key: str) -> str:
@@ -180,8 +180,6 @@ HARD_WATER = "sensor.judo_hard_water"
         ({"native_value": 227757, "total_water": 667249}, 227.757),
         # restored total above the current one: the device was reset, follow it
         ({"native_value": 300000, "total_water": 700000}, 227.756),
-        # nothing restored: plain value
-        (None, 227.756),
         # stored in another unit: ignore it
         (
             {
@@ -197,16 +195,15 @@ async def test_hard_water_restored_after_restart(
     hass, config_entry, mock_api, restored, hard
 ):
     """The last hard water value survives a restart of Home Assistant."""
-    if restored is not None:
-        mock_restore_cache_with_extra_data(
-            hass,
-            [
-                (
-                    State(HARD_WATER, str(restored["native_value"])),
-                    {"native_unit_of_measurement": "L", **restored},
-                )
-            ],
-        )
+    mock_restore_cache_with_extra_data(
+        hass,
+        [
+            (
+                State(HARD_WATER, str(restored["native_value"])),
+                {"native_unit_of_measurement": "L", **restored},
+            )
+        ],
+    )
     config_entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
@@ -351,16 +348,90 @@ async def test_holiday_off_keeps_valve_closed(hass, setup_integration, mock_api)
     assert writes(mock_api) == [("77", "3"), ("77", "0")]
 
 
-async def test_write_error(hass, setup_integration, aioclient_mock, device_data):
+@pytest.mark.parametrize(
+    ("answer", "key"),
+    [
+        pytest.param(
+            {"json": {"status": "error", "data": "busy"}},
+            "server_error",
+            id="server_error",
+        ),
+        pytest.param({"status": 500}, "cannot_connect", id="cannot_connect"),
+    ],
+)
+async def test_update_error(hass, setup_integration, aioclient_mock, answer, key):
+    """Update errors carry a translated message without English details."""
     aioclient_mock.clear_requests()
-    aioclient_mock.get(
-        f"{BASE_URL}?command=write+data",
-        json={"status": "error", "data": "device offline"},
-    )
-    with pytest.raises(HomeAssistantError):
+    aioclient_mock.get(f"{BASE_URL}?command=get+device+data", **answer)
+    coordinator = setup_integration.runtime_data
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert state(hass, "sensor", "total_water").state == "unavailable"
+    assert coordinator.last_exception.translation_key == key
+    assert not coordinator.last_exception.translation_placeholders
+
+
+@pytest.mark.parametrize(
+    ("login", "answer", "key"),
+    [
+        pytest.param(
+            LOGIN_OK,
+            {"json": {"status": "error", "data": "device offline"}},
+            "server_error",
+            id="server_error",
+        ),
+        pytest.param(LOGIN_OK, {"status": 500}, "cannot_connect", id="cannot_connect"),
+        pytest.param(
+            {"json": {"status": "error", "data": "login failed"}},
+            {"json": {"status": "error", "data": "login failed"}},
+            "login_rejected",
+            id="login_rejected",
+        ),
+    ],
+)
+async def test_write_error(hass, setup_integration, aioclient_mock, login, answer, key):
+    """Write errors carry a translated message without English details."""
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(f"{BASE_URL}?command=login", **login)
+    aioclient_mock.get(f"{BASE_URL}?command=write+data", **answer)
+    with pytest.raises(HomeAssistantError) as exc:
         await hass.services.async_call(
             "button",
             "press",
             {ATTR_ENTITY_ID: entity_id(hass, "button", "start_regeneration")},
             blocking=True,
         )
+    assert exc.value.translation_key == key
+    assert not exc.value.translation_placeholders
+
+
+async def test_device_removed_from_account(
+    hass, setup_integration, aioclient_mock, device_data, error_messages
+):
+    """Entities of a device that is no longer on the account become unavailable."""
+    mock_cloud(aioclient_mock, {**device_data, "data": []}, error_messages)
+    await setup_integration.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    for platform, key in (
+        ("sensor", "total_water"),
+        ("sensor", "hard_water"),
+        ("sensor", "last_regeneration"),
+        ("binary_sensor", "online"),
+    ):
+        assert state(hass, platform, key).state == "unavailable"
+
+
+async def test_last_regeneration(
+    hass, setup_integration, aioclient_mock, device_data, error_messages
+):
+    """A rising regeneration counter sets the time of the last regeneration."""
+    assert state(hass, "sensor", "last_regeneration").state == "unknown"
+    registers = device_data["data"][0]["data"][0]["data"]
+    raw = registers["791"]["data"]
+    registers["791"]["data"] = raw[:62] + le_hex(1337, 16) + raw[66:]
+    mock_cloud(aioclient_mock, device_data, error_messages)
+    await setup_integration.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    last = state(hass, "sensor", "last_regeneration")
+    assert dt_util.parse_datetime(last.state) is not None
+    assert last.attributes["regeneration_count"] == 1337

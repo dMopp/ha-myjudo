@@ -186,6 +186,14 @@ TEXT = {
                     "model": ("Model", "Modell"),
                 },
                 "data_description": {
+                    "username": (
+                        "The login name of your JU-Control account.",
+                        "Anmeldename des JU-Control-Kontos.",
+                    ),
+                    "password": (
+                        "The password of your JU-Control account.",
+                        "Passwort des JU-Control-Kontos.",
+                    ),
                     "model": (
                         "Leave on Automatic if unsure. Can be changed later under Configure.",
                         "Im Zweifel auf Automatisch lassen. Später unter Konfigurieren änderbar.",
@@ -199,6 +207,12 @@ TEXT = {
                     "Die Anmeldung für {username} wurde abgelehnt. Bitte das aktuelle Passwort eingeben.",
                 ),
                 "data": {"password": ("Password", "Passwort")},
+                "data_description": {
+                    "password": (
+                        "The current password of your JU-Control account.",
+                        "Aktuelles Passwort des JU-Control-Kontos.",
+                    ),
+                },
             },
         },
         "error": {
@@ -224,7 +238,6 @@ TEXT = {
         "step": {
             "init": {
                 "data": {
-                    "scan_interval": ("Update interval", "Abfrageintervall"),
                     "model": ("Model", "Modell"),
                     "sodium_input": ("Sodium in raw water", "Natrium im Rohwasser"),
                     "sodium_limit": ("Sodium limit", "Natrium-Grenzwert"),
@@ -251,13 +264,21 @@ TEXT = {
             "The JU-Control cloud rejected the login. Retrying; if this lasts longer than an hour, you will be asked for the password.",
             "Die JU-Control-Cloud hat die Anmeldung abgelehnt. Neuer Versuch läuft; dauert das länger als eine Stunde, wird nach dem Passwort gefragt.",
         ),
-        "update_failed": (
-            "Could not read data from the JU-Control cloud: {error}",
-            "Daten aus der JU-Control-Cloud nicht lesbar: {error}",
+        "cannot_connect": (
+            "The JU-Control cloud could not be reached.",
+            "Die JU-Control-Cloud ist nicht erreichbar.",
         ),
-        "write_failed": (
-            "Could not send the command to the JU-Control cloud: {error}",
-            "Befehl an die JU-Control-Cloud fehlgeschlagen: {error}",
+        "server_error": (
+            "The JU-Control cloud refused the request.",
+            "Die JU-Control-Cloud hat die Anfrage abgelehnt.",
+        ),
+        "login_rejected": (
+            "The JU-Control cloud rejected the login.",
+            "Die JU-Control-Cloud hat die Anmeldung abgelehnt.",
+        ),
+        "device_not_found": (
+            "Device {serial} is no longer reported by the JU-Control cloud.",
+            "Das Gerät {serial} wird von der JU-Control-Cloud nicht mehr gemeldet.",
         ),
         "sodium_limit": (
             "This hardness would give {sodium} mg/L sodium (limit {limit} mg/L). Choose at least {minimum} °dH.",

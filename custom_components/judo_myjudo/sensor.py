@@ -27,12 +27,11 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
 from .api import JudoDevice
-from .const import MESSAGE_CODES
+from .const import MESSAGE_CODES, UNIT_HARDNESS
 from .coordinator import JudoConfigEntry, JudoCoordinator
 from .entity import JudoEntity, has_value
 
 PARALLEL_UPDATES = 0
-HARDNESS = "°dH"
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -61,7 +60,9 @@ SENSORS: tuple[JudoSensorDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfVolumeFlowRate.LITERS_PER_HOUR,
     ),
-    JudoSensorDescription(key="input_hardness", native_unit_of_measurement=HARDNESS),
+    JudoSensorDescription(
+        key="input_hardness", native_unit_of_measurement=UNIT_HARDNESS
+    ),
     JudoSensorDescription(
         key="salt_range",
         device_class=SensorDeviceClass.DURATION,
@@ -188,7 +189,9 @@ class JudoHardWaterSensor(JudoSensor, RestoreSensor):
         self._track()
 
     def _track(self) -> None:
-        values = self.device.values if self.device else {}
+        if self.serial not in self.coordinator.data:
+            return
+        values = self.device.values
         hard = values.get("hard_water")
         total = values.get("total_water")
         if hard is None or total is None:
@@ -289,6 +292,8 @@ class JudoLastRegenerationSensor(JudoEntity, RestoreSensor):
         self._track()
 
     def _track(self) -> None:
+        if self.serial not in self.coordinator.data:
+            return
         count = self.device.values.get("regeneration_count")
         if count is None:
             return

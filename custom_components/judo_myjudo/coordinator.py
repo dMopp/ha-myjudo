@@ -6,21 +6,21 @@ from datetime import datetime, timedelta
 import logging
 
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntry
-from homeassistant.const import CONF_SCAN_INTERVAL
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
-from .api import JudoAuthError, JudoClient, JudoConnectionError, JudoDevice, JudoError
-from .const import (
-    CONF_MODEL,
-    DEFAULT_SCAN_INTERVAL,
-    DOMAIN,
-    MODEL_AUTO,
-    MODEL_SOFTWELL_P,
+from .api import (
+    JudoAuthError,
+    JudoClient,
+    JudoConnectionError,
+    JudoDevice,
+    JudoError,
+    JudoServerError,
 )
+from .const import CONF_MODEL, DOMAIN, MODEL_AUTO, MODEL_SOFTWELL_P, SCAN_INTERVAL
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -33,6 +33,15 @@ AUTH_GRACE = timedelta(hours=1)
 # First rejected login per config entry. Kept in hass.data so it survives the
 # setup retries, which create a new coordinator each time.
 AUTH_FAILED_SINCE: HassKey[dict[str, datetime]] = HassKey(f"{DOMAIN}_auth_failed_since")
+
+
+def _error_key(err: JudoError) -> str:
+    """Translation key for a cloud error; the details only go to the debug log."""
+    if isinstance(err, JudoAuthError):
+        return "login_rejected"
+    if isinstance(err, JudoServerError):
+        return "server_error"
+    return "cannot_connect"
 
 
 class JudoCoordinator(DataUpdateCoordinator[dict[str, JudoDevice]]):
@@ -48,9 +57,7 @@ class JudoCoordinator(DataUpdateCoordinator[dict[str, JudoDevice]]):
             _LOGGER,
             config_entry=entry,
             name=DOMAIN,
-            update_interval=timedelta(
-                seconds=entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
-            ),
+            update_interval=SCAN_INTERVAL,
         )
         self.client = client
 
@@ -74,10 +81,9 @@ class JudoCoordinator(DataUpdateCoordinator[dict[str, JudoDevice]]):
                 translation_domain=DOMAIN, translation_key="auth_failed"
             ) from err
         except JudoError as err:
+            _LOGGER.debug("Update failed: %s", err)
             raise UpdateFailed(
-                translation_domain=DOMAIN,
-                translation_key="update_failed",
-                translation_placeholders={"error": str(err)},
+                translation_domain=DOMAIN, translation_key=_error_key(err)
             ) from err
         self._handle_auth_success()
 
@@ -131,10 +137,9 @@ class JudoCoordinator(DataUpdateCoordinator[dict[str, JudoDevice]]):
         try:
             await self.client.write(device, index, data)
         except JudoError as err:
+            _LOGGER.debug("Writing register %s failed: %s", index, err)
             raise HomeAssistantError(
-                translation_domain=DOMAIN,
-                translation_key="write_failed",
-                translation_placeholders={"error": str(err)},
+                translation_domain=DOMAIN, translation_key=_error_key(err)
             ) from err
 
     def set_optimistic(self, serial: str, key: str, value: object) -> None:

@@ -9,6 +9,8 @@
           "model": "Modell"
         },
         "data_description": {
+          "username": "Anmeldename des JU-Control-Kontos.",
+          "password": "Passwort des JU-Control-Kontos.",
           "model": "Im Zweifel auf Automatisch lassen. Später unter Konfigurieren änderbar."
         }
       },
@@ -17,6 +19,9 @@
         "description": "Die Anmeldung für {username} wurde abgelehnt. Bitte das aktuelle Passwort eingeben.",
         "data": {
           "password": "Passwort"
+        },
+        "data_description": {
+          "password": "Aktuelles Passwort des JU-Control-Kontos."
         }
       }
     },
@@ -34,7 +39,6 @@
     "step": {
       "init": {
         "data": {
-          "scan_interval": "Abfrageintervall",
           "model": "Modell",
           "sodium_input": "Natrium im Rohwasser",
           "sodium_limit": "Natrium-Grenzwert"
@@ -51,11 +55,17 @@
     "auth_failed": {
       "message": "Die JU-Control-Cloud hat die Anmeldung abgelehnt. Neuer Versuch läuft; dauert das länger als eine Stunde, wird nach dem Passwort gefragt."
     },
-    "update_failed": {
-      "message": "Daten aus der JU-Control-Cloud nicht lesbar: {error}"
+    "cannot_connect": {
+      "message": "Die JU-Control-Cloud ist nicht erreichbar."
     },
-    "write_failed": {
-      "message": "Befehl an die JU-Control-Cloud fehlgeschlagen: {error}"
+    "server_error": {
+      "message": "Die JU-Control-Cloud hat die Anfrage abgelehnt."
+    },
+    "login_rejected": {
+      "message": "Die JU-Control-Cloud hat die Anmeldung abgelehnt."
+    },
+    "device_not_found": {
+      "message": "Das Gerät {serial} wird von der JU-Control-Cloud nicht mehr gemeldet."
     },
     "sodium_limit": {
       "message": "Diese Härte ergäbe {sodium} mg/L Natrium (Grenzwert {limit} mg/L). Mindestens {minimum} °dH wählen."
