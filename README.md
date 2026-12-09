@@ -1,6 +1,11 @@
 # JUDO myjudo for Home Assistant
 
 [![hacs_badge](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://hacs.xyz)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Home Assistant 2025.8+](https://img.shields.io/badge/Home%20Assistant-2025.8%2B-18BCF2?logo=homeassistant&logoColor=white)](https://www.home-assistant.io)
+[![Release](https://img.shields.io/github/v/release/dMopp/ha-myjudo)](https://github.com/dMopp/ha-myjudo/releases)
+[![Validate](https://github.com/dMopp/ha-myjudo/actions/workflows/validate.yaml/badge.svg)](https://github.com/dMopp/ha-myjudo/actions/workflows/validate.yaml)
+[![Tests](https://github.com/dMopp/ha-myjudo/actions/workflows/test.yaml/badge.svg)](https://github.com/dMopp/ha-myjudo/actions/workflows/test.yaml)
 [![Discord](https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white)](https://discord.gg/zHqg7uDzJZ)
 
 Unofficial Home Assistant integration for JUDO water softeners with leakage protection (e.g. **i-soft safe**, **i-soft safe+**, **SOFTwell P**) that are connected to JUDO's **JU-Control** cloud, the same service the [JU-Control app](https://www.ju-control.app) uses.
