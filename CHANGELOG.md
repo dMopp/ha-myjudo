@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.1] - 2026-12-09
+
+### Fixed
+- Holiday mode showed "Holiday mode 1" (or 2 / shut off) after a holiday mode had ended, e.g. on an i-soft safe+ (#9). The device keeps the last variant in its settings; the integration now reads whether a holiday mode is running from the status bits, as the JU-Control app does
+- The water supply valve showed as closed while holiday mode 1 or 2 was running. It now only counts as closed when the leakage protection has closed it
+
 ## [0.4.0] - 2026-12-09
 
 Brought in line with Home Assistant's official integration rules (core `AGENTS.md`, the integration guidelines and the Integration Quality Scale).
