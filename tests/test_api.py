@@ -17,6 +17,36 @@ from custom_components.judo_myjudo.api import (
 from .conftest import SERIAL
 
 
+def _registers(device_data, status: int, settings: int) -> dict[str, str]:
+    """Registers of the fixture with register 792 byte 0 and byte 18 replaced."""
+    raw = device_data["data"][0]["data"][0]["data"]
+    registers = {
+        k: v["data"] for k, v in raw.items() if isinstance(v, dict) and v.get("data")
+    }
+    reg = registers["792"]
+    registers["792"] = f"{reg[:2]}{status:02X}{reg[4:38]}{settings:02X}{reg[40:]}"
+    return registers
+
+
+@pytest.mark.parametrize(
+    ("status", "settings", "holiday", "valve_closed"),
+    [
+        # holiday mode 1 was used and ended: the variant stays in byte 18 (issue #9)
+        pytest.param(0x00, 0x03, "off", False, id="ended_mode_1"),
+        pytest.param(0x01, 0x03, "mode_1", False, id="mode_1"),
+        pytest.param(0x01, 0x05, "mode_2", False, id="mode_2"),
+        pytest.param(0x81, 0x09, "lock", True, id="lock"),
+        # other settings bits (small leakage) do not count as a variant
+        pytest.param(0x01, 0x61, "off", False, id="active_without_variant"),
+        pytest.param(0x80, 0x00, "off", True, id="valve_closed_by_alarm"),
+    ],
+)
+def test_parse_status_bits(device_data, status, settings, holiday, valve_closed):
+    values = parse_values(_registers(device_data, status, settings), softwell_p=False)
+    assert values["holiday_mode"] == holiday
+    assert values["valve_closed"] is valve_closed
+
+
 def test_parse_values(device_data):
     raw = device_data["data"][0]["data"][0]["data"]
     registers = {

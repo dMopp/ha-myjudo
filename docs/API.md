@@ -99,7 +99,7 @@ serial_number=<serial>  dt=<dt>  da=<da>  index=<index>  data=<hex or empty>  ro
 | 74 | Max. extraction time | 16 bit little endian, minutes |
 | 75 | Max. flow | 16 bit little endian, L/h |
 | 76 | Max. extraction quantity | 16 bit little endian, L |
-| 77 | Holiday mode | `0` off, `3` mode 1, `5` mode 2, `9` shut off |
+| 77 | Holiday mode (settings byte, register 792 chars 38–40) | Start: `3` mode 1, `5` mode 2, `9` shut off; the app sends `2` / `4` / `8` when only the variant is changed (not tested) |
 | 94 | Salt stock | 16 bit little endian, grams |
 | 171 | Sleep mode | first the hours, then an empty write starts it |
 
@@ -121,8 +121,14 @@ delivered, including a `n:` prefix some registers carry.
 | 94 | 0–4 / 4–8 | Salt stock, g / salt range, days |
 | 790 | 18–20 / 34–38 / 54–56 | Target hardness / flow, L/h / raw water hardness |
 | 791 | 2–4 / 62–66 | Regeneration running (low nibble) / regeneration count |
-| 792 | 2–4 | Valve closed (> 0) |
-| 792 | 20–22 / 26–30 / 30–34 / 34–38 / 38–40 | Sleep mode hours / max. flow / max. quantity / max. time / holiday mode |
+| 792 | 2–4 | Status bits: `0x80` leakage protection closed, `0x01` holiday mode running |
+| 792 | 20–22 / 26–30 / 30–34 / 34–38 | Sleep mode hours / max. flow / max. quantity / max. time |
+| 792 | 38–40 | Settings bits: `0x02` / `0x04` / `0x08` holiday variant mode 1 / mode 2 / shut off, `0x20` / `0x40` small leakage message / automatic, `0x80` leakage protection disabled |
+
+The holiday variant stays set in the settings byte after a holiday mode ended
+(the JU-Control app ends it with index 73); only status bit `0x01` tells whether
+it is running. Bit meanings are taken from the decoder of the JU-Control web app
+(`js/_dataView.js`, `js/knm_config.js`).
 
 A SOFTwell P has no leakage protection and no register 792; the integration
 uses that to tell the two layouts apart.

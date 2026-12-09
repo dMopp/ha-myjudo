@@ -51,7 +51,12 @@ HOLIDAY_LOCK = "lock"
 HOLIDAY_MODE_1 = "mode_1"
 HOLIDAY_MODE_2 = "mode_2"
 HOLIDAY_TO_RAW = {HOLIDAY_OFF: 0, HOLIDAY_MODE_1: 3, HOLIDAY_MODE_2: 5, HOLIDAY_LOCK: 9}
-RAW_TO_HOLIDAY = {raw: name for name, raw in HOLIDAY_TO_RAW.items()}
+# Register 792 byte 0 is a status bit field, byte 18 holds settings bits. As
+# decoded by the JU-Control web app: the holiday variant stays set in byte 18
+# after the holiday mode ended, only byte 0 tells whether it is running.
+STATUS_VALVE_CLOSED = 0x80
+STATUS_HOLIDAY_ACTIVE = 0x01
+HOLIDAY_BITS = ((0x02, HOLIDAY_MODE_1), (0x04, HOLIDAY_MODE_2), (0x08, HOLIDAY_LOCK))
 
 
 class JudoError(Exception):
@@ -158,16 +163,21 @@ def parse_values(registers: dict[str, str], softwell_p: bool) -> dict[str, Any]:
     # Devices without a backup battery report the register as all zeros.
     battery = registers.get("93", "")
     v["battery"] = _le(registers, 93, 6, 8) if battery.strip("0") else None
-    lock = _le(registers, 792, 2, 4)
-    v["valve_closed"] = None if lock is None else lock > 0
+    status = _le(registers, 792, 2, 4)
+    v["valve_closed"] = None if status is None else bool(status & STATUS_VALVE_CLOSED)
     v["sleep_mode"] = _le(registers, 792, 20, 22)
     v["max_flow"] = _le(registers, 792, 26, 30)
     v["extraction_quantity"] = _le(registers, 792, 30, 34)
     v["extraction_time"] = _le(registers, 792, 34, 38)
     holiday = _le(registers, 792, 38, 40)
-    v["holiday_mode"] = (
-        None if holiday is None else RAW_TO_HOLIDAY.get(holiday, HOLIDAY_OFF)
-    )
+    if status is None or holiday is None:
+        v["holiday_mode"] = None
+    elif not status & STATUS_HOLIDAY_ACTIVE:
+        v["holiday_mode"] = HOLIDAY_OFF
+    else:
+        v["holiday_mode"] = next(
+            (name for bit, name in HOLIDAY_BITS if holiday & bit), HOLIDAY_OFF
+        )
     return v
 
 
