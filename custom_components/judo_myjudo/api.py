@@ -13,6 +13,7 @@ live i-soft safe device.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 import hashlib
@@ -58,6 +59,37 @@ STATUS_VALVE_CLOSED = 0x80
 STATUS_HOLIDAY_ACTIVE = 0x01
 HOLIDAY_BITS = ((0x02, HOLIDAY_MODE_1), (0x04, HOLIDAY_MODE_2), (0x08, HOLIDAY_LOCK))
 
+SCENE_NORMAL = "normal"
+# Duration the JU-Control app uses when a scene has none set
+SCENE_DEFAULT_HOURS = 2
+
+
+@dataclass(frozen=True)
+class WaterScene:
+    """How the JU-Control app starts a water scene (js/knm_config.js)."""
+
+    index: int
+    action: str
+    hardness_key: str
+    default_hardness: int | None
+    hours_key: str | None
+
+
+WATER_SCENES: dict[str, WaterScene] = {
+    SCENE_NORMAL: WaterScene(201, "normal", "waterscene_normal", None, None),
+    "shower": WaterScene(202, "shower", "hardness_shower", 4, "waterscene_time"),
+    "watering": WaterScene(
+        203, "watering", "hardness_watering", 10, "waterscene_time_garden"
+    ),
+    "heater_filling": WaterScene(
+        204, "heaterfilling", "hardness_heater", 1, "waterscene_time_heater"
+    ),
+    "washing": WaterScene(
+        205, "washing", "hardness_washing", 1, "waterscene_time_washing"
+    ),
+}
+SCENE_FROM_ACTION = {scene.action: name for name, scene in WATER_SCENES.items()}
+
 
 class JudoError(Exception):
     """Generic error talking to the JU-Control cloud."""
@@ -98,6 +130,8 @@ class JudoDevice:
     last_update: datetime | None
     registers: dict[str, str] = field(repr=False)
     values: dict[str, Any] = field(default_factory=dict)
+    # Water scene settings, kept by the cloud next to the registers
+    scene_settings: dict[str, Any] = field(default_factory=dict)
     message: JudoMessage | None = None
 
 
@@ -179,6 +213,69 @@ def parse_values(registers: dict[str, str], softwell_p: bool) -> dict[str, Any]:
             (name for bit, name in HOLIDAY_BITS if holiday & bit), HOLIDAY_OFF
         )
     return v
+
+
+def _setting(settings: Mapping[str, Any], key: str) -> int | None:
+    """Scene setting (hardness or hours) as int, None if unset or unusable."""
+    value = settings.get(key)
+    if isinstance(value, bool):
+        return None
+    try:
+        number = int(value)
+    except TypeError, ValueError:
+        # The cloud sends null or "" for settings never made
+        return None
+    return number if 0 <= number <= 0xFF else None
+
+
+def has_water_scenes(
+    entry: dict[str, Any], values: dict[str, Any], softwell_p: bool
+) -> bool:
+    """Whether the device reports water scenes that can be switched."""
+    return (
+        not softwell_p
+        and "waterscene" in entry
+        # Ending a scene needs the hardness of normal operation
+        and (
+            _setting(entry, "waterscene_normal") is not None
+            or values["output_hardness"] is not None
+        )
+    )
+
+
+def parse_water_scene(entry: dict[str, Any]) -> str | None:
+    """Active water scene, None if the cloud reports one this client does not know."""
+    scene = entry.get("waterscene")
+    if scene in (None, ""):
+        # The JU-Control app shows an empty scene as normal operation
+        return SCENE_NORMAL
+    return SCENE_FROM_ACTION.get(scene) if isinstance(scene, str) else None
+
+
+def water_scene_command(
+    device: JudoDevice, scene: str, now: int
+) -> tuple[int, str, dict[str, str]]:
+    """Index, data and extra parameters that start a water scene.
+
+    Sent like the JU-Control app does: the scene's hardness as data, its name
+    as action, the duration in hours as sleeptime and the end as Unix time.
+    The app sends the hardness of normal operation as hex but a scene hardness
+    in decimal; the cloud answers a scene hardness in hex ("0A") with an HTTP
+    error (tested on an i-soft, 2026-12-11).
+    """
+    spec = WATER_SCENES[scene]
+    hardness = _setting(device.scene_settings, spec.hardness_key)
+    if hardness is None:
+        hardness = spec.default_hardness or device.values["output_hardness"]
+    extra = {"action": spec.action, "sleeptime": "", "disable_time": ""}
+    if spec.hours_key is not None:
+        hours = _setting(device.scene_settings, spec.hours_key)
+        if hours is None:
+            hours = SCENE_DEFAULT_HOURS
+        extra["sleeptime"] = str(hours)
+        extra["disable_time"] = str(now + hours * 3600)
+    data = f"{hardness:x}" if scene == SCENE_NORMAL else str(hardness)
+    return spec.index, data, extra
 
 
 def le_hex(value: int, length: int) -> str:
@@ -279,6 +376,12 @@ class JudoClient:
                 for key, reg in raw.items()
                 if isinstance(reg, dict) and reg.get("data")
             }
+            layout = is_softwell_p(registers) if softwell_p is None else softwell_p
+            values = parse_values(registers, layout)
+            values["water_scenes"] = has_water_scenes(entry, values, layout)
+            values["water_scene"] = (
+                parse_water_scene(entry) if values["water_scenes"] else None
+            )
             devices[serial] = JudoDevice(
                 serial=serial,
                 da=sub.get("da", ""),
@@ -288,10 +391,12 @@ class JudoClient:
                 hw_version=sub.get("hv"),
                 last_update=_parse_local(raw.get("lu"), "%Y-%m-%d %H:%M:%S"),
                 registers=registers,
-                values=parse_values(
-                    registers,
-                    is_softwell_p(registers) if softwell_p is None else softwell_p,
-                ),
+                values=values,
+                scene_settings={
+                    key: value
+                    for key, value in entry.items()
+                    if key.startswith(("waterscene", "hardness_"))
+                },
             )
         return devices
 
@@ -312,7 +417,13 @@ class JudoClient:
             )
         return latest
 
-    async def write(self, device: JudoDevice, index: int, data: str = "") -> None:
+    async def write(
+        self,
+        device: JudoDevice,
+        index: int,
+        data: str = "",
+        extra: Mapping[str, str] | None = None,
+    ) -> None:
         """Write a register on the device."""
         await self._authed(
             {
@@ -323,5 +434,6 @@ class JudoClient:
                 "data": data,
                 "da": device.da,
                 "role": "customer",
+                **(extra or {}),
             }
         )

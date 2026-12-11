@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import datetime, timedelta
 import logging
 
@@ -125,7 +126,13 @@ class JudoCoordinator(DataUpdateCoordinator[dict[str, JudoDevice]]):
         ):
             self.hass.config_entries.flow.async_abort(flow["flow_id"])
 
-    async def async_write(self, serial: str, index: int, data: str = "") -> None:
+    async def async_write(
+        self,
+        serial: str,
+        index: int,
+        data: str = "",
+        extra: Mapping[str, str] | None = None,
+    ) -> None:
         """Write a register and raise a user-facing error on failure."""
         device = self.data.get(serial) if self.data else None
         if device is None:
@@ -135,7 +142,7 @@ class JudoCoordinator(DataUpdateCoordinator[dict[str, JudoDevice]]):
                 translation_placeholders={"serial": serial},
             )
         try:
-            await self.client.write(device, index, data)
+            await self.client.write(device, index, data, extra)
         except JudoError as err:
             _LOGGER.debug("Writing register %s failed: %s", index, err)
             raise HomeAssistantError(

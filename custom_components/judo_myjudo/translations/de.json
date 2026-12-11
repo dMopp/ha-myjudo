@@ -114,6 +114,16 @@
           "mode_1": "Urlaubsmodus 1",
           "mode_2": "Urlaubsmodus 2"
         }
+      },
+      "water_scene": {
+        "name": "Wasserszene",
+        "state": {
+          "normal": "Normalbetrieb",
+          "shower": "Duschen",
+          "watering": "Gartenbewässerung",
+          "heater_filling": "Heizungsbefüllung",
+          "washing": "Waschen"
+        }
       }
     },
     "sensor": {

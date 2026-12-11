@@ -1,17 +1,22 @@
 """Tests for setup, entity states and commands."""
 
 from datetime import timedelta
+from typing import Any
 
+from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
 from homeassistant.const import ATTR_ENTITY_ID
-from homeassistant.core import State
+from homeassistant.core import HomeAssistant, State
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 import pytest
 from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_fire_time_changed,
     mock_restore_cache_with_extra_data,
 )
+from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.judo_myjudo.api import BASE_URL, le_hex
 from custom_components.judo_myjudo.const import (
@@ -53,6 +58,7 @@ async def test_states(hass, setup_integration):
     assert state(hass, "number", "salt_stock").state == "20.5"
     assert state(hass, "number", "max_flow").state == "3000"
     assert state(hass, "select", "holiday_mode").state == "off"
+    assert state(hass, "select", "water_scene").state == "normal"
     assert state(hass, "valve", "valve").state == "open"
     assert state(hass, "binary_sensor", "online").state == "on"
     assert state(hass, "binary_sensor", "regeneration_running").state == "off"
@@ -435,3 +441,181 @@ async def test_last_regeneration(
     last = state(hass, "sensor", "last_regeneration")
     assert dt_util.parse_datetime(last.state) is not None
     assert last.attributes["regeneration_count"] == 1337
+
+
+NOW = "2026-12-11 10:00:00+00:00"
+NOW_TS = 1796983200
+WATER_SCENE = "select.judo_water_scene"
+
+
+def scene_writes(mock: AiohttpClientMocker) -> list[tuple[str, ...]]:
+    """(index, data, action, sleeptime, disable_time) of all scene writes."""
+    return [
+        tuple(
+            url.query[key]
+            for key in ("index", "data", "action", "sleeptime", "disable_time")
+        )
+        for _method, url, _data, _headers in mock.mock_calls
+        if url.query.get("command") == "write data"
+    ]
+
+
+@pytest.mark.usefixtures("setup_integration")
+@pytest.mark.parametrize(
+    ("option", "expected"),
+    [
+        pytest.param("normal", ("201", "5", "normal", "", ""), id="normal"),
+        pytest.param(
+            "shower", ("202", "6", "shower", "1", str(NOW_TS + 3600)), id="shower"
+        ),
+        # scene hardness in decimal: the cloud rejects "0A"
+        pytest.param(
+            "watering",
+            ("203", "10", "watering", "1", str(NOW_TS + 3600)),
+            id="watering",
+        ),
+        # no duration set for this scene: 2 hours, like the JU-Control app
+        pytest.param(
+            "heater_filling",
+            ("204", "1", "heaterfilling", "2", str(NOW_TS + 7200)),
+            id="heater_filling",
+        ),
+        pytest.param(
+            "washing", ("205", "6", "washing", "2", str(NOW_TS + 7200)), id="washing"
+        ),
+    ],
+)
+async def test_water_scene(
+    hass: HomeAssistant,
+    mock_api: AiohttpClientMocker,
+    freezer: FrozenDateTimeFactory,
+    option: str,
+    expected: tuple[str, ...],
+) -> None:
+    """A scene is written like the JU-Control app does it, and repeated after 5 s."""
+    freezer.move_to(NOW)
+    await hass.services.async_call(
+        "select",
+        "select_option",
+        {ATTR_ENTITY_ID: WATER_SCENE, "option": option},
+        blocking=True,
+    )
+    assert hass.states.get(WATER_SCENE).state == option
+    assert scene_writes(mock_api) == [expected]
+
+    freezer.tick(timedelta(seconds=5))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert scene_writes(mock_api) == [expected, expected]
+
+
+async def test_water_scene_repeat_failure_is_ignored(
+    hass: HomeAssistant,
+    setup_integration: MockConfigEntry,
+    aioclient_mock: AiohttpClientMocker,
+    freezer: FrozenDateTimeFactory,
+    device_data: dict[str, Any],
+    error_messages: dict[str, Any],
+) -> None:
+    """A failing repeat does not raise; the scene was already written once."""
+    await hass.services.async_call(
+        "select",
+        "select_option",
+        {ATTR_ENTITY_ID: WATER_SCENE, "option": "shower"},
+        blocking=True,
+    )
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(f"{BASE_URL}?command=write+data", status=500)
+    aioclient_mock.get(f"{BASE_URL}?command=get+device+data", json=device_data)
+    aioclient_mock.get(f"{BASE_URL}?command=get+error+messages", json=error_messages)
+    freezer.tick(timedelta(seconds=5))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert len(scene_writes(aioclient_mock)) == 1
+
+
+async def test_water_scene_repeat_cancelled(
+    hass: HomeAssistant,
+    setup_integration: MockConfigEntry,
+    mock_api: AiohttpClientMocker,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """A new scene replaces a pending repeat; unloading drops it."""
+    for option in ("shower", "washing"):
+        await hass.services.async_call(
+            "select",
+            "select_option",
+            {ATTR_ENTITY_ID: WATER_SCENE, "option": option},
+            blocking=True,
+        )
+    await hass.config_entries.async_unload(setup_integration.entry_id)
+    await hass.async_block_till_done()
+    freezer.tick(timedelta(seconds=5))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert [write[2] for write in scene_writes(mock_api)] == ["shower", "washing"]
+
+
+async def test_water_scene_failed_write_drops_pending_repeat(
+    hass: HomeAssistant,
+    setup_integration: MockConfigEntry,
+    aioclient_mock: AiohttpClientMocker,
+    freezer: FrozenDateTimeFactory,
+    device_data: dict[str, Any],
+    error_messages: dict[str, Any],
+) -> None:
+    """A failed new choice still stops the repeat of the earlier one."""
+    await hass.services.async_call(
+        "select",
+        "select_option",
+        {ATTR_ENTITY_ID: WATER_SCENE, "option": "shower"},
+        blocking=True,
+    )
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(f"{BASE_URL}?command=write+data", status=500)
+    aioclient_mock.get(f"{BASE_URL}?command=get+device+data", json=device_data)
+    aioclient_mock.get(f"{BASE_URL}?command=get+error+messages", json=error_messages)
+    with pytest.raises(HomeAssistantError):
+        await hass.services.async_call(
+            "select",
+            "select_option",
+            {ATTR_ENTITY_ID: WATER_SCENE, "option": "normal"},
+            blocking=True,
+        )
+    freezer.tick(timedelta(seconds=5))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert [write[2] for write in scene_writes(aioclient_mock)] == ["normal"]
+
+
+async def test_water_scene_unknown_to_integration(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    aioclient_mock: AiohttpClientMocker,
+    device_data: dict[str, Any],
+    error_messages: dict[str, Any],
+) -> None:
+    """A scene name the integration does not know keeps the select, as unknown."""
+    device_data["data"][0]["waterscene"] = "holiday"
+    mock_cloud(aioclient_mock, device_data, error_messages)
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get(WATER_SCENE).state == "unknown"
+
+
+async def test_no_water_scenes(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    aioclient_mock: AiohttpClientMocker,
+    device_data: dict[str, Any],
+    error_messages: dict[str, Any],
+) -> None:
+    """Devices whose cloud data has no water scenes get no select for them."""
+    del device_data["data"][0]["waterscene"]
+    mock_cloud(aioclient_mock, device_data, error_messages)
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get(WATER_SCENE) is None
+    assert hass.states.get("select.judo_holiday_mode") is not None

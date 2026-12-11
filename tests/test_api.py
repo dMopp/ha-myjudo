@@ -1,5 +1,7 @@
 """Tests for the JU-Control cloud client and register parsing."""
 
+from typing import Any
+
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 import pytest
 
@@ -9,9 +11,13 @@ from custom_components.judo_myjudo.api import (
     JudoAuthError,
     JudoClient,
     JudoConnectionError,
+    JudoDevice,
+    has_water_scenes,
     is_softwell_p,
     le_hex,
     parse_values,
+    parse_water_scene,
+    water_scene_command,
 )
 
 from .conftest import SERIAL
@@ -167,3 +173,137 @@ async def test_not_json(hass, aioclient_mock):
     client = JudoClient(async_get_clientsession(hass), "judouser", "secret")
     with pytest.raises(JudoConnectionError):
         await client.login()
+
+
+@pytest.mark.parametrize(
+    ("entry", "output_hardness", "softwell_p", "expected"),
+    [
+        pytest.param(
+            {"waterscene": "normal", "waterscene_normal": 5},
+            None,
+            False,
+            True,
+            id="supported",
+        ),
+        pytest.param(
+            {"waterscene": None}, 5, False, True, id="normal_from_target_hardness"
+        ),
+        pytest.param({}, 5, False, False, id="no_scene_field"),
+        pytest.param({"waterscene": "normal"}, 5, True, False, id="softwell_p"),
+        # without a hardness for normal operation a scene could not be ended
+        pytest.param(
+            {"waterscene": "normal", "waterscene_normal": ""},
+            None,
+            False,
+            False,
+            id="normal_hardness_unknown",
+        ),
+        pytest.param(
+            {"waterscene": "normal", "waterscene_normal": "soft"},
+            None,
+            False,
+            False,
+            id="normal_hardness_unusable",
+        ),
+    ],
+)
+def test_has_water_scenes(
+    entry: dict[str, Any],
+    output_hardness: int | None,
+    softwell_p: bool,
+    expected: bool,
+) -> None:
+    values = {"output_hardness": output_hardness}
+    assert has_water_scenes(entry, values, softwell_p) is expected
+
+
+@pytest.mark.parametrize(
+    ("scene", "expected"),
+    [
+        pytest.param("heaterfilling", "heater_filling", id="cloud_name_mapped"),
+        # the JU-Control app shows an empty scene as normal operation
+        pytest.param(None, "normal", id="null"),
+        pytest.param("", "normal", id="empty"),
+        pytest.param("party", None, id="unknown_scene"),
+        pytest.param(["shower"], None, id="not_a_string"),
+    ],
+)
+def test_parse_water_scene(scene: Any, expected: str | None) -> None:
+    assert parse_water_scene({"waterscene": scene}) == expected
+
+
+@pytest.mark.parametrize(
+    ("scene", "settings", "expected"),
+    [
+        pytest.param(
+            "normal",
+            {},
+            (201, "7", {"action": "normal", "sleeptime": "", "disable_time": ""}),
+            id="normal_falls_back_to_target_hardness",
+        ),
+        # the app sends the hardness of normal operation as hex
+        pytest.param(
+            "normal",
+            {"waterscene_normal": 12},
+            (201, "c", {"action": "normal", "sleeptime": "", "disable_time": ""}),
+            id="normal_in_hex",
+        ),
+        pytest.param(
+            "shower",
+            {"hardness_shower": "", "waterscene_time": None},
+            (
+                202,
+                "4",
+                {"action": "shower", "sleeptime": "2", "disable_time": "7300"},
+            ),
+            id="shower_defaults_like_the_app",
+        ),
+        pytest.param(
+            "watering",
+            {"hardness_watering": "12", "waterscene_time_garden": "3"},
+            (
+                203,
+                "12",
+                {"action": "watering", "sleeptime": "3", "disable_time": "10900"},
+            ),
+            id="settings_as_strings",
+        ),
+        # unusable settings count as unset instead of breaking the write
+        pytest.param(
+            "washing",
+            {"hardness_washing": "x", "waterscene_time_washing": -1},
+            (
+                205,
+                "1",
+                {"action": "washing", "sleeptime": "2", "disable_time": "7300"},
+            ),
+            id="unusable_settings",
+        ),
+        pytest.param(
+            "heater_filling",
+            {"hardness_heater": 300, "waterscene_time_heater": True},
+            (
+                204,
+                "1",
+                {"action": "heaterfilling", "sleeptime": "2", "disable_time": "7300"},
+            ),
+            id="out_of_range",
+        ),
+    ],
+)
+def test_water_scene_command(
+    scene: str, settings: dict[str, Any], expected: tuple[int, str, dict[str, str]]
+) -> None:
+    device = JudoDevice(
+        serial=SERIAL,
+        da="0x1",
+        dt="0x33",
+        online=True,
+        sw_version=None,
+        hw_version=None,
+        last_update=None,
+        registers={},
+        values={"output_hardness": 7},
+        scene_settings=settings,
+    )
+    assert water_scene_command(device, scene, 100) == expected

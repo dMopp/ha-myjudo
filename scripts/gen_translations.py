@@ -146,7 +146,10 @@ ENTITIES = {
         "extraction_quantity": ("Max. extraction quantity", "Max. Entnahmemenge"),
         "extraction_time": ("Max. extraction time", "Max. Entnahmedauer"),
     },
-    "select": {"holiday_mode": ("Holiday mode", "Urlaubsmodus")},
+    "select": {
+        "holiday_mode": ("Holiday mode", "Urlaubsmodus"),
+        "water_scene": ("Water scene", "Wasserszene"),
+    },
     "sensor": {
         "total_water": ("Total water", "Gesamtwasser"),
         "soft_water": ("Soft water", "Weichwasser"),
@@ -170,6 +173,14 @@ HOLIDAY = {
     "lock": ("Shut off", "Absperren"),
     "mode_1": ("Holiday mode 1", "Urlaubsmodus 1"),
     "mode_2": ("Holiday mode 2", "Urlaubsmodus 2"),
+}
+
+WATER_SCENE = {
+    "normal": ("Normal operation", "Normalbetrieb"),
+    "shower": ("Shower", "Duschen"),
+    "watering": ("Garden watering", "Gartenbewässerung"),
+    "heater_filling": ("Heating filling", "Heizungsbefüllung"),
+    "washing": ("Washing", "Waschen"),
 }
 
 TEXT = {
@@ -308,6 +319,9 @@ def build(idx):
         entity[platform] = {key: {"name": names[idx]} for key, names in items.items()}
     entity["sensor"]["last_message"]["state"] = {k: v[idx] for k, v in MESSAGES.items()}
     entity["select"]["holiday_mode"]["state"] = {k: v[idx] for k, v in HOLIDAY.items()}
+    entity["select"]["water_scene"]["state"] = {
+        k: v[idx] for k, v in WATER_SCENE.items()
+    }
     out["entity"] = entity
     out["selector"] = {
         "model": {"options": {k: v[idx] for k, v in MODEL_OPTIONS.items()}}

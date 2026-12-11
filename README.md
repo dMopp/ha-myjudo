@@ -23,9 +23,11 @@ Written for devices with JUDO's **older connectivity module**, which reports to 
 | Sensor | Total / soft / hard water (energy dashboard ready), water flow, raw water hardness, salt range, days to next service, regeneration count, battery, last message (translated warning/error), time of last message, last regeneration, last device update |
 | Number | Target hardness, salt stock, sleep mode (hours), max. flow, max. extraction quantity, max. extraction time |
 | Valve | Water supply (leakage protection valve) open/close |
-| Select | Holiday mode (off, shut off, mode 1, mode 2) |
+| Select | Holiday mode (off, shut off, mode 1, mode 2), water scene (normal operation, shower, garden watering, heating filling, washing) |
 | Button | Start regeneration |
 | Binary sensor | Cloud connection, regeneration running |
+
+A water scene is started with the hardness and duration set in the JU-Control app (2 hours if none is set), the same way the app starts it. Like in the app, *garden watering* puts the leakage protection to sleep for that time so it does not shut off the water while you water the garden, and the device keeps that time as its sleep mode duration.
 
 Entities are only created for values your device reports (e.g. the battery only if a backup battery is fitted). Several devices on one account are supported.
 

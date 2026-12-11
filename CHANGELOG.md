@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.5.0] - 2026-12-11
+
+### Added
+- **Water scene** select (#13): shows the active water scene of the JU-Control app and switches it (normal operation, shower, garden watering, heating filling, washing). A scene is started with the hardness and duration set in the JU-Control app (2 hours if none is set), the same way the app starts it. Like in the app, garden watering puts the leakage protection to sleep for that time, and the device keeps that time as its sleep mode duration. Tested on an i-soft
+
 ## [0.4.1] - 2026-12-09
 
 ### Fixed

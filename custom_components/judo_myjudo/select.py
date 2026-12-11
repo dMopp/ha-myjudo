@@ -1,10 +1,16 @@
-"""Holiday mode select for JUDO myjudo."""
+"""Select entities for JUDO myjudo."""
 
 from __future__ import annotations
 
+from datetime import datetime
+import logging
+
 from homeassistant.components.select import SelectEntity
-from homeassistant.core import HomeAssistant
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.event import async_call_later
+from homeassistant.util import dt as dt_util
 
 from .api import (
     CMD_HOLIDAY_MODE,
@@ -12,11 +18,18 @@ from .api import (
     HOLIDAY_LOCK,
     HOLIDAY_OFF,
     HOLIDAY_TO_RAW,
+    WATER_SCENES,
+    water_scene_command,
 )
 from .coordinator import JudoConfigEntry
 from .entity import JudoEntity, has_value
 
+_LOGGER = logging.getLogger(__name__)
+
 PARALLEL_UPDATES = 1
+
+# The JU-Control app sends a water scene a second time after 5 seconds.
+SCENE_REPEAT_DELAY = 5
 
 
 async def async_setup_entry(
@@ -25,11 +38,17 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     coordinator = entry.runtime_data
-    async_add_entities(
+    entities: list[SelectEntity] = [
         JudoHolidaySelect(coordinator, serial, "holiday_mode")
         for serial in coordinator.data
         if has_value(coordinator, serial, "holiday_mode")
+    ]
+    entities.extend(
+        JudoWaterSceneSelect(coordinator, serial, "water_scene")
+        for serial in coordinator.data
+        if coordinator.data[serial].values["water_scenes"]
     )
+    async_add_entities(entities)
 
 
 class JudoHolidaySelect(JudoEntity, SelectEntity):
@@ -51,3 +70,50 @@ class JudoHolidaySelect(JudoEntity, SelectEntity):
             self.serial, CMD_HOLIDAY_MODE, str(HOLIDAY_TO_RAW[option])
         )
         self.coordinator.set_optimistic(self.serial, self.value_key, option)
+
+
+class JudoWaterSceneSelect(JudoEntity, SelectEntity):
+    """Water scene: started with the hardness and duration set in the JU-Control app."""
+
+    _attr_options = list(WATER_SCENES)
+    # Available while the device has water scenes; a scene name the cloud
+    # reports but this integration does not know shows as unknown.
+    value_key = "water_scenes"
+    scene_key = "water_scene"
+    _cancel_repeat: CALLBACK_TYPE | None = None
+
+    @property
+    def available(self) -> bool:
+        return super().available and bool(self.device.values[self.value_key])
+
+    @property
+    def current_option(self) -> str | None:
+        return self.device.values[self.scene_key]
+
+    async def async_select_option(self, option: str) -> None:
+        # A pending repeat of an earlier choice must not override this one
+        self._stop_repeat()
+        index, data, extra = water_scene_command(
+            self.device, option, int(dt_util.utcnow().timestamp())
+        )
+        await self.coordinator.async_write(self.serial, index, data, extra)
+        self.coordinator.set_optimistic(self.serial, self.scene_key, option)
+
+        async def repeat(_now: datetime) -> None:
+            self._cancel_repeat = None
+            try:
+                await self.coordinator.async_write(self.serial, index, data, extra)
+            except HomeAssistantError:
+                # The first write went through; the repeat is only a safeguard.
+                _LOGGER.debug("Repeating water scene %s failed", option)
+
+        self._cancel_repeat = async_call_later(self.hass, SCENE_REPEAT_DELAY, repeat)
+
+    async def async_will_remove_from_hass(self) -> None:
+        self._stop_repeat()
+        await super().async_will_remove_from_hass()
+
+    def _stop_repeat(self) -> None:
+        if self._cancel_repeat is not None:
+            self._cancel_repeat()
+            self._cancel_repeat = None

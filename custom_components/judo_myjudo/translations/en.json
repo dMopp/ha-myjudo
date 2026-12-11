@@ -114,6 +114,16 @@
           "mode_1": "Holiday mode 1",
           "mode_2": "Holiday mode 2"
         }
+      },
+      "water_scene": {
+        "name": "Water scene",
+        "state": {
+          "normal": "Normal operation",
+          "shower": "Shower",
+          "watering": "Garden watering",
+          "heater_filling": "Heating filling",
+          "washing": "Washing"
+        }
       }
     },
     "sensor": {
