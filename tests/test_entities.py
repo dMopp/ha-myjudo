@@ -536,6 +536,24 @@ async def test_device_removed_from_account(
         assert state(hass, platform, key).state == "unavailable"
 
 
+async def test_message_without_text(
+    hass: HomeAssistant,
+    setup_integration: MockConfigEntry,
+    aioclient_mock: AiohttpClientMocker,
+    device_data: dict[str, Any],
+    error_messages: dict[str, Any],
+) -> None:
+    """A message code without a text shows as other, its code in the attributes."""
+    error_messages["data"][0]["error"] = 99
+    mock_cloud(aioclient_mock, device_data, error_messages)
+    await setup_integration.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    message = state(hass, "sensor", "last_message")
+    assert message.state == "other"
+    assert message.attributes["msg_type"] == "w"
+    assert message.attributes["code"] == "99"
+
+
 async def test_last_regeneration(
     hass, setup_integration, aioclient_mock, device_data, error_messages
 ):

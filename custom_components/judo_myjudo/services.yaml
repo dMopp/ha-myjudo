@@ -1,0 +1,18 @@
+refill_salt:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: judo_myjudo
+    amount:
+      required: true
+      default: 25
+      example: 25
+      selector:
+        number:
+          min: 5
+          max: 50
+          step: 5
+          unit_of_measurement: kg
+          mode: slider

@@ -9,22 +9,22 @@ ROOT = Path(__file__).parent.parent / "custom_components" / "judo_myjudo"
 MESSAGES = {
     "w_20": ("Leakage protection closed", "Leckageschutz geschlossen"),
     "w_21": (
-        "Leakage protection closed: max. quantity exceeded",
+        "Leakage protection closed: max. withdrawal quantity exceeded",
         "Leckageschutz geschlossen: max. Entnahmemenge überschritten",
     ),
     "w_22": (
-        "Leakage protection closed: max. duration exceeded",
+        "Leakage protection closed: max. withdrawal time exceeded",
         "Leckageschutz geschlossen: max. Entnahmedauer überschritten",
     ),
     "w_23": (
-        "Leakage protection closed: max. flow exceeded",
-        "Leckageschutz geschlossen: max. Durchfluss überschritten",
+        "Leakage protection closed: max. water flow exceeded",
+        "Leckageschutz geschlossen: max. Wasserdurchfluss überschritten",
     ),
     "w_24": ("Leak sensor reports a leak", "Leckagesensor meldet Leckage"),
-    "w_26": ("Leakage protection in sleep mode", "Leckageschutz im Sleepmode"),
+    "w_26": ("Leakage protection in sleep mode", "Leckageschutz im Sleepmodus"),
     "w_27": ("Maintenance due", "Wartung fällig"),
     "w_28": ("Check salt supply", "Salzvorrat prüfen"),
-    "w_29": ("Salt shortage", "Salzmangel"),
+    "w_29": ("Low salt", "Salzmangel"),
     "w_30": ("Regeneration running", "Regeneration läuft"),
     "w_31": ("Battery low", "Batterie schwach"),
     "w_32": ("Battery empty", "Batterie leer"),
@@ -40,16 +40,16 @@ MESSAGES = {
         "Leckageschutz im Sonderregelungsmodus",
     ),
     "w_51": (
-        "Leakage protection: max. quantity exceeded",
+        "Leakage protection: max. withdrawal quantity exceeded",
         "Leckageschutz: max. Entnahmemenge überschritten",
     ),
     "w_52": (
-        "Leakage protection: max. duration exceeded",
+        "Leakage protection: max. withdrawal time exceeded",
         "Leckageschutz: max. Entnahmedauer überschritten",
     ),
     "w_53": (
-        "Leakage protection: max. flow exceeded",
-        "Leckageschutz: max. Durchfluss überschritten",
+        "Leakage protection: max. water flow exceeded",
+        "Leckageschutz: max. Wasserdurchfluss überschritten",
     ),
     "w_61": (
         "Filling valve closed: max. filling time exceeded",
@@ -68,35 +68,35 @@ MESSAGES = {
     "w_66": ("Fault: home position", "Störung: Grundstellung"),
     "w_67": ("Fault: keypad defective", "Störung: Tastatur defekt"),
     "w_68": ("Fault: valve leaking", "Störung: Ventil undicht"),
-    "w_69": ("Leakage protection in sleep mode", "Leckageschutz im Sleepmode"),
+    "w_69": ("Leakage protection in sleep mode", "Leckageschutz im Sleepmodus"),
     "w_70": (
         "Leakage protection closed: floor sensor reports a leak",
         "Leckageschutz geschlossen: Bodensensor meldet Leckage",
     ),
     "w_71": (
-        "Learning mode: closed, max. quantity exceeded",
+        "Learning mode: closed, max. withdrawal quantity exceeded",
         "Lernmodus: geschlossen, max. Entnahmemenge überschritten",
     ),
     "w_72": (
-        "Learning mode: closed, max. flow exceeded",
-        "Lernmodus: geschlossen, max. Durchfluss überschritten",
+        "Learning mode: closed, max. water flow exceeded",
+        "Lernmodus: geschlossen, max. Wasserdurchfluss überschritten",
     ),
     "w_73": (
-        "Learning mode: closed, max. duration exceeded",
+        "Learning mode: closed, max. withdrawal time exceeded",
         "Lernmodus: geschlossen, max. Entnahmedauer überschritten",
     ),
     "w_74": ("Fault: ball valve defective", "Störung: Kugelventil defekt"),
     "w_151": (
-        "Leak alarm: max. quantity exceeded",
+        "Leak alarm: max. withdrawal quantity exceeded",
         "Leckagealarm: max. Entnahmemenge überschritten",
     ),
     "w_152": (
-        "Leak alarm: max. duration exceeded",
+        "Leak alarm: max. withdrawal time exceeded",
         "Leckagealarm: max. Entnahmedauer überschritten",
     ),
     "w_153": (
-        "Leak alarm: max. flow exceeded",
-        "Leckagealarm: max. Durchfluss überschritten",
+        "Leak alarm: max. water flow exceeded",
+        "Leckagealarm: max. Wasserdurchfluss überschritten",
     ),
     "w_251": ("Holiday mode: reduced limits", "Urlaubsmodus: reduzierte Grenzwerte"),
     "w_253": (
@@ -113,8 +113,8 @@ MESSAGES = {
     "e_8": ("Error: soft water meter", "Fehler: Weichwasserzähler"),
     "e_9": ("Error: raw water meter", "Fehler: Rohwasserzähler"),
     "e_10": (
-        "Error: raw hardness below twice the target",
-        "Fehler: Rohhärte kleiner 2x Wunschhärte",
+        "Error: raw water hardness below twice the desired water hardness",
+        "Fehler: Rohwasserhärte unter doppelter Wunschwasserhärte",
     ),
     "e_11": (
         "Error: level sensor not detected",
@@ -132,6 +132,9 @@ MESSAGES = {
     "other": ("Other message", "Sonstige Meldung"),
 }
 
+# Names use the terms of the JU-Control app (js/lang.js of the web app). Where
+# the app has no name of its own, it is formed from these terms. English is
+# the app's own where that is clear.
 ENTITIES = {
     "binary_sensor": {
         "online": ("Cloud connection", "Cloud-Verbindung"),
@@ -139,62 +142,98 @@ ENTITIES = {
     },
     "button": {"start_regeneration": ("Start regeneration", "Regeneration starten")},
     "number": {
-        "output_hardness": ("Target hardness", "Wunschwasserhärte"),
-        "salt_stock": ("Salt stock", "Salzvorrat"),
-        "sleep_mode": ("Sleep mode", "Sleepmode"),
-        "max_flow": ("Max. flow", "Max. Durchfluss"),
-        "extraction_quantity": ("Max. extraction quantity", "Max. Entnahmemenge"),
-        "extraction_time": ("Max. extraction time", "Max. Entnahmedauer"),
-        "shower_hardness": ("Shower hardness", "Härte Duschen"),
-        "shower_duration": ("Shower duration", "Dauer Duschen"),
-        "watering_hardness": ("Garden watering hardness", "Härte Gartenbewässerung"),
-        "watering_duration": ("Garden watering duration", "Dauer Gartenbewässerung"),
+        "output_hardness": ("Desired water hardness", "Wunschwasserhärte"),
+        "salt_stock": ("Salt supply", "Salzvorrat"),
+        "sleep_mode": ("Sleep mode", "Sleepmodus"),
+        "max_flow": ("Max. water flow", "Max. Wasserdurchfluss"),
+        "extraction_quantity": ("Max. withdrawal quantity", "Max. Entnahmemenge"),
+        "extraction_time": ("Max. withdrawal time", "Max. Entnahmedauer"),
+        "shower_hardness": (
+            "Water scene hardness (shower)",
+            "Wasserszenenhärte (Duschen)",
+        ),
+        "shower_duration": (
+            "Water scene duration (shower)",
+            "Wasserszenendauer (Duschen)",
+        ),
+        "watering_hardness": (
+            "Water scene hardness (garden irrigation)",
+            "Wasserszenenhärte (Gartenbewässerung)",
+        ),
+        "watering_duration": (
+            "Water scene duration (garden irrigation)",
+            "Wasserszenendauer (Gartenbewässerung)",
+        ),
         "heater_filling_hardness": (
-            "Heating filling hardness",
-            "Härte Heizungsbefüllung",
+            "Water scene hardness (heating system filling)",
+            "Wasserszenenhärte (Heizungsbefüllung)",
         ),
         "heater_filling_duration": (
-            "Heating filling duration",
-            "Dauer Heizungsbefüllung",
+            "Water scene duration (heating system filling)",
+            "Wasserszenendauer (Heizungsbefüllung)",
         ),
-        "washing_hardness": ("Washing hardness", "Härte Waschen"),
-        "washing_duration": ("Washing duration", "Dauer Waschen"),
+        "washing_hardness": (
+            "Water scene hardness (washing)",
+            "Wasserszenenhärte (Waschen)",
+        ),
+        "washing_duration": (
+            "Water scene duration (washing)",
+            "Wasserszenendauer (Waschen)",
+        ),
     },
     "select": {
         "holiday_mode": ("Holiday mode", "Urlaubsmodus"),
         "water_scene": ("Water scene", "Wasserszene"),
     },
     "sensor": {
-        "total_water": ("Total water", "Gesamtwasser"),
-        "soft_water": ("Soft water", "Weichwasser"),
-        "hard_water": ("Hard water", "Hartwasser"),
-        "water_flow": ("Water flow", "Durchfluss"),
+        "total_water": ("Total water", "Gesamtwassermenge"),
+        "soft_water": ("Soft water", "Weichwassermenge"),
+        "hard_water": ("Hard water", "Hartwassermenge"),
+        "water_flow": ("Water flow", "Wasserdurchfluss"),
         "input_hardness": ("Raw water hardness", "Rohwasserhärte"),
         "salt_range": ("Salt range", "Salzreichweite"),
         "next_service": ("Next service", "Nächste Wartung"),
-        "regeneration_count": ("Regenerations", "Regenerationen"),
+        "regeneration_count": ("Regeneration count", "Regenerationsanzahl"),
         "battery": ("Battery", "Batterie"),
         "last_message": ("Last message", "Letzte Meldung"),
-        "last_message_time": ("Last message time", "Zeitpunkt letzte Meldung"),
+        "last_message_time": ("Last message time", "Zeitpunkt der letzten Meldung"),
         "last_update": ("Last device update", "Letzte Geräteaktualisierung"),
         "last_regeneration": ("Last regeneration", "Letzte Regeneration"),
     },
-    "valve": {"valve": ("Water supply", "Wasserzufuhr")},
+    "valve": {"valve": ("Leakage protection", "Leckageschutz")},
 }
 
-HOLIDAY = {
-    "off": ("Off", "Aus"),
-    "lock": ("Shut off", "Absperren"),
-    "mode_1": ("Holiday mode 1", "Urlaubsmodus 1"),
-    "mode_2": ("Holiday mode 2", "Urlaubsmodus 2"),
+# Entity states, by platform and translation key
+STATES = {
+    ("sensor", "last_message"): MESSAGES,
+    ("select", "holiday_mode"): {
+        "off": ("Off", "Aus"),
+        "lock": ("Shut off water", "Wasser absperren"),
+        "mode_1": ("Holiday mode 1", "Urlaubsmodus 1"),
+        "mode_2": ("Holiday mode 2", "Urlaubsmodus 2"),
+    },
+    ("select", "water_scene"): {
+        "normal": ("Normal mode", "Normalbetrieb"),
+        "shower": ("Shower", "Duschen"),
+        "watering": ("Garden irrigation", "Gartenbewässerung"),
+        "heater_filling": ("Heating system filling", "Heizungsbefüllung"),
+        "washing": ("Washing", "Waschen"),
+    },
 }
 
-WATER_SCENE = {
-    "normal": ("Normal operation", "Normalbetrieb"),
-    "shower": ("Shower", "Duschen"),
-    "watering": ("Garden watering", "Gartenbewässerung"),
-    "heater_filling": ("Heating filling", "Heizungsbefüllung"),
-    "washing": ("Washing", "Waschen"),
+# State attributes: name, and the names of their values where they have any
+STATE_ATTRIBUTES = {
+    ("sensor", "last_message"): {
+        "msg_type": (
+            ("Message type", "Meldungsart"),
+            {"w": ("Warning", "Warnung"), "e": ("Error", "Fehler")},
+        ),
+        "code": (("Message code", "Meldungscode"), None),
+        "message_id": (("Message ID", "Meldungs-ID"), None),
+    },
+    ("sensor", "last_regeneration"): {
+        "regeneration_count": (("Regeneration count", "Regenerationsanzahl"), None),
+    },
 }
 
 TEXT = {
@@ -273,11 +312,11 @@ TEXT = {
                         "Legt fest, welche Register gelesen werden. Automatisch erkennt eine SOFTwell P an den fehlenden Leckageschutz-Daten.",
                     ),
                     "sodium_input": (
-                        "Ask your water supplier. 0 turns the sodium check for the target hardness off.",
+                        "Ask your water supplier. 0 turns the sodium check of the desired water hardness off.",
                         "Beim Wasserversorger erfragen. 0 schaltet die Natrium-Prüfung der Wunschwasserhärte ab.",
                     ),
                     "sodium_limit": (
-                        "Target hardness values that would exceed this are refused (Germany: 200 mg/L).",
+                        "Desired water hardness values that would exceed this are refused (Germany: 200 mg/L).",
                         "Wunschwasserhärten, die diesen Wert überschreiten würden, werden abgelehnt (Deutschland: 200 mg/L).",
                     ),
                 },
@@ -309,6 +348,52 @@ TEXT = {
             "This hardness would give {sodium} mg/L sodium (limit {limit} mg/L). Choose at least {minimum} °dH.",
             "Diese Härte ergäbe {sodium} mg/L Natrium (Grenzwert {limit} mg/L). Mindestens {minimum} °dH wählen.",
         ),
+        "invalid_device": (
+            "The selected device does not belong to JUDO myjudo.",
+            "Das gewählte Gerät gehört nicht zu JUDO myjudo.",
+        ),
+        "entry_not_loaded": (
+            "JUDO myjudo is not loaded for the selected device.",
+            "JUDO myjudo ist für das gewählte Gerät nicht geladen.",
+        ),
+        "salt_stock_unknown": (
+            "The device does not report its salt supply.",
+            "Das Gerät meldet keinen Salzvorrat.",
+        ),
+        "salt_container_full": (
+            "Salt container full: it already holds {stock} kg.",
+            "Salzbehälter voll: Er enthält schon {stock} kg.",
+        ),
+        "salt_refill_too_much": (
+            "The salt container holds {capacity} kg. With {stock} kg in it, at most {amount} kg fit.",
+            "Der Salzbehälter fasst {capacity} kg. Bei {stock} kg Vorrat passen höchstens {amount} kg hinein.",
+        ),
+    },
+}
+
+SERVICES = {
+    "refill_salt": {
+        "name": ("Refill salt", "Salz nachfüllen"),
+        "description": (
+            "Adds the refilled salt to the salt supply, as the JU-Control app does.",
+            "Addiert die nachgefüllte Salzmenge zum Salzvorrat, wie es die JU-Control-App macht.",
+        ),
+        "fields": {
+            "device_id": {
+                "name": ("Device", "Gerät"),
+                "description": (
+                    "The water softener the salt was filled into.",
+                    "Die Enthärtungsanlage, in die das Salz gefüllt wurde.",
+                ),
+            },
+            "amount": {
+                "name": ("Amount", "Menge"),
+                "description": (
+                    "Refilled salt in kg, in steps of 5 kg as in the JU-Control app.",
+                    "Nachgefüllte Salzmenge in kg, in 5-kg-Schritten wie in der JU-Control-App.",
+                ),
+            },
+        },
     },
 }
 
@@ -331,11 +416,14 @@ def build(idx):
     entity = {}
     for platform, items in ENTITIES.items():
         entity[platform] = {key: {"name": names[idx]} for key, names in items.items()}
-    entity["sensor"]["last_message"]["state"] = {k: v[idx] for k, v in MESSAGES.items()}
-    entity["select"]["holiday_mode"]["state"] = {k: v[idx] for k, v in HOLIDAY.items()}
-    entity["select"]["water_scene"]["state"] = {
-        k: v[idx] for k, v in WATER_SCENE.items()
-    }
+    for (platform, key), states in STATES.items():
+        entity[platform][key]["state"] = pick(states, idx)
+    for (platform, key), attributes in STATE_ATTRIBUTES.items():
+        entity[platform][key]["state_attributes"] = {
+            name: {"name": label[idx]}
+            | ({"state": pick(values, idx)} if values else {})
+            for name, (label, values) in attributes.items()
+        }
     out["entity"] = entity
     out["selector"] = {
         "model": {"options": {k: v[idx] for k, v in MODEL_OPTIONS.items()}}
@@ -343,15 +431,23 @@ def build(idx):
     out["exceptions"] = {
         key: {"message": text} for key, text in out["exceptions"].items()
     }
+    out["services"] = pick(SERVICES, idx)
     return out
 
 
-def dump(path, data):
-    path.write_text(
-        json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-    )
+def files() -> dict[Path, dict]:
+    """Content of each generated file."""
+    return {
+        ROOT / "strings.json": build(0),
+        ROOT / "translations" / "en.json": build(0),
+        ROOT / "translations" / "de.json": build(1),
+    }
 
 
-dump(ROOT / "strings.json", build(0))
-dump(ROOT / "translations" / "en.json", build(0))
-dump(ROOT / "translations" / "de.json", build(1))
+def render(data: dict) -> str:
+    return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+
+
+if __name__ == "__main__":
+    for path, data in files().items():
+        path.write_text(render(data), encoding="utf-8")

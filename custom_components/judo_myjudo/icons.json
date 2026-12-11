@@ -1,0 +1,7 @@
+{
+  "services": {
+    "refill_salt": {
+      "service": "mdi:shaker-outline"
+    }
+  }
+}

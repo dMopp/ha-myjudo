@@ -45,8 +45,8 @@
         },
         "data_description": {
           "model": "Selects which registers are read. Automatic detects a SOFTwell P by its missing leakage protection data.",
-          "sodium_input": "Ask your water supplier. 0 turns the sodium check for the target hardness off.",
-          "sodium_limit": "Target hardness values that would exceed this are refused (Germany: 200 mg/L)."
+          "sodium_input": "Ask your water supplier. 0 turns the sodium check of the desired water hardness off.",
+          "sodium_limit": "Desired water hardness values that would exceed this are refused (Germany: 200 mg/L)."
         }
       }
     }
@@ -69,6 +69,21 @@
     },
     "sodium_limit": {
       "message": "This hardness would give {sodium} mg/L sodium (limit {limit} mg/L). Choose at least {minimum} °dH."
+    },
+    "invalid_device": {
+      "message": "The selected device does not belong to JUDO myjudo."
+    },
+    "entry_not_loaded": {
+      "message": "JUDO myjudo is not loaded for the selected device."
+    },
+    "salt_stock_unknown": {
+      "message": "The device does not report its salt supply."
+    },
+    "salt_container_full": {
+      "message": "Salt container full: it already holds {stock} kg."
+    },
+    "salt_refill_too_much": {
+      "message": "The salt container holds {capacity} kg. With {stock} kg in it, at most {amount} kg fit."
     }
   },
   "entity": {
@@ -87,46 +102,46 @@
     },
     "number": {
       "output_hardness": {
-        "name": "Target hardness"
+        "name": "Desired water hardness"
       },
       "salt_stock": {
-        "name": "Salt stock"
+        "name": "Salt supply"
       },
       "sleep_mode": {
         "name": "Sleep mode"
       },
       "max_flow": {
-        "name": "Max. flow"
+        "name": "Max. water flow"
       },
       "extraction_quantity": {
-        "name": "Max. extraction quantity"
+        "name": "Max. withdrawal quantity"
       },
       "extraction_time": {
-        "name": "Max. extraction time"
+        "name": "Max. withdrawal time"
       },
       "shower_hardness": {
-        "name": "Shower hardness"
+        "name": "Water scene hardness (shower)"
       },
       "shower_duration": {
-        "name": "Shower duration"
+        "name": "Water scene duration (shower)"
       },
       "watering_hardness": {
-        "name": "Garden watering hardness"
+        "name": "Water scene hardness (garden irrigation)"
       },
       "watering_duration": {
-        "name": "Garden watering duration"
+        "name": "Water scene duration (garden irrigation)"
       },
       "heater_filling_hardness": {
-        "name": "Heating filling hardness"
+        "name": "Water scene hardness (heating system filling)"
       },
       "heater_filling_duration": {
-        "name": "Heating filling duration"
+        "name": "Water scene duration (heating system filling)"
       },
       "washing_hardness": {
-        "name": "Washing hardness"
+        "name": "Water scene hardness (washing)"
       },
       "washing_duration": {
-        "name": "Washing duration"
+        "name": "Water scene duration (washing)"
       }
     },
     "select": {
@@ -134,7 +149,7 @@
         "name": "Holiday mode",
         "state": {
           "off": "Off",
-          "lock": "Shut off",
+          "lock": "Shut off water",
           "mode_1": "Holiday mode 1",
           "mode_2": "Holiday mode 2"
         }
@@ -142,10 +157,10 @@
       "water_scene": {
         "name": "Water scene",
         "state": {
-          "normal": "Normal operation",
+          "normal": "Normal mode",
           "shower": "Shower",
-          "watering": "Garden watering",
-          "heater_filling": "Heating filling",
+          "watering": "Garden irrigation",
+          "heater_filling": "Heating system filling",
           "washing": "Washing"
         }
       }
@@ -173,7 +188,7 @@
         "name": "Next service"
       },
       "regeneration_count": {
-        "name": "Regenerations"
+        "name": "Regeneration count"
       },
       "battery": {
         "name": "Battery"
@@ -182,14 +197,14 @@
         "name": "Last message",
         "state": {
           "w_20": "Leakage protection closed",
-          "w_21": "Leakage protection closed: max. quantity exceeded",
-          "w_22": "Leakage protection closed: max. duration exceeded",
-          "w_23": "Leakage protection closed: max. flow exceeded",
+          "w_21": "Leakage protection closed: max. withdrawal quantity exceeded",
+          "w_22": "Leakage protection closed: max. withdrawal time exceeded",
+          "w_23": "Leakage protection closed: max. water flow exceeded",
           "w_24": "Leak sensor reports a leak",
           "w_26": "Leakage protection in sleep mode",
           "w_27": "Maintenance due",
           "w_28": "Check salt supply",
-          "w_29": "Salt shortage",
+          "w_29": "Low salt",
           "w_30": "Regeneration running",
           "w_31": "Battery low",
           "w_32": "Battery empty",
@@ -198,9 +213,9 @@
           "w_42": "Fault: filling valve malfunction",
           "w_43": "Fault: leakage protection defective",
           "w_46": "Leakage protection in special mode",
-          "w_51": "Leakage protection: max. quantity exceeded",
-          "w_52": "Leakage protection: max. duration exceeded",
-          "w_53": "Leakage protection: max. flow exceeded",
+          "w_51": "Leakage protection: max. withdrawal quantity exceeded",
+          "w_52": "Leakage protection: max. withdrawal time exceeded",
+          "w_53": "Leakage protection: max. water flow exceeded",
           "w_61": "Filling valve closed: max. filling time exceeded",
           "w_62": "Filling valve closed: max. filling quantity exceeded",
           "w_63": "Filling valve closed: max. filling cycles exceeded",
@@ -211,13 +226,13 @@
           "w_68": "Fault: valve leaking",
           "w_69": "Leakage protection in sleep mode",
           "w_70": "Leakage protection closed: floor sensor reports a leak",
-          "w_71": "Learning mode: closed, max. quantity exceeded",
-          "w_72": "Learning mode: closed, max. flow exceeded",
-          "w_73": "Learning mode: closed, max. duration exceeded",
+          "w_71": "Learning mode: closed, max. withdrawal quantity exceeded",
+          "w_72": "Learning mode: closed, max. water flow exceeded",
+          "w_73": "Learning mode: closed, max. withdrawal time exceeded",
           "w_74": "Fault: ball valve defective",
-          "w_151": "Leak alarm: max. quantity exceeded",
-          "w_152": "Leak alarm: max. duration exceeded",
-          "w_153": "Leak alarm: max. flow exceeded",
+          "w_151": "Leak alarm: max. withdrawal quantity exceeded",
+          "w_152": "Leak alarm: max. withdrawal time exceeded",
+          "w_153": "Leak alarm: max. water flow exceeded",
           "w_251": "Holiday mode: reduced limits",
           "w_253": "Holiday mode: leakage protection closed",
           "e_1": "Error: regeneration drive",
@@ -229,12 +244,27 @@
           "e_7": "Error: temperature measurement",
           "e_8": "Error: soft water meter",
           "e_9": "Error: raw water meter",
-          "e_10": "Error: raw hardness below twice the target",
+          "e_10": "Error: raw water hardness below twice the desired water hardness",
           "e_11": "Error: level sensor not detected",
           "e_12": "Error: upper level sensor always wet",
           "e_13": "Error: level sensors (double fault)",
           "e_14": "Error: RS-485 connection",
           "other": "Other message"
+        },
+        "state_attributes": {
+          "msg_type": {
+            "name": "Message type",
+            "state": {
+              "w": "Warning",
+              "e": "Error"
+            }
+          },
+          "code": {
+            "name": "Message code"
+          },
+          "message_id": {
+            "name": "Message ID"
+          }
         }
       },
       "last_message_time": {
@@ -244,12 +274,17 @@
         "name": "Last device update"
       },
       "last_regeneration": {
-        "name": "Last regeneration"
+        "name": "Last regeneration",
+        "state_attributes": {
+          "regeneration_count": {
+            "name": "Regeneration count"
+          }
+        }
       }
     },
     "valve": {
       "valve": {
-        "name": "Water supply"
+        "name": "Leakage protection"
       }
     }
   },
@@ -259,6 +294,22 @@
         "auto": "Automatic",
         "i_soft_safe": "i-soft safe / safe+",
         "softwell_p": "SOFTwell P"
+      }
+    }
+  },
+  "services": {
+    "refill_salt": {
+      "name": "Refill salt",
+      "description": "Adds the refilled salt to the salt supply, as the JU-Control app does.",
+      "fields": {
+        "device_id": {
+          "name": "Device",
+          "description": "The water softener the salt was filled into."
+        },
+        "amount": {
+          "name": "Amount",
+          "description": "Refilled salt in kg, in steps of 5 kg as in the JU-Control app."
+        }
       }
     }
   }

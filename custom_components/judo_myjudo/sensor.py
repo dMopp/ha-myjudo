@@ -257,7 +257,8 @@ class JudoMessageSensor(JudoEntity, SensorEntity):
         if msg is None:
             return None
         code = f"{msg.msg_type}_{msg.code}"
-        return code if code in MESSAGE_CODES else f"unknown_{msg.code}"
+        # The attributes keep type and code of messages without a text
+        return code if code in MESSAGE_CODES else "other"
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
