@@ -3,8 +3,11 @@
 from typing import Any
 from urllib.parse import urlencode
 
+import aiohttp
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 import pytest
+from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.judo_myjudo.api import (
     BASE_URL,
@@ -13,6 +16,8 @@ from custom_components.judo_myjudo.api import (
     JudoClient,
     JudoConnectionError,
     JudoDevice,
+    JudoError,
+    JudoServerError,
     has_water_scenes,
     is_softwell_p,
     le_hex,
@@ -394,3 +399,39 @@ async def test_set_scene_setting_like_the_app(
         serial_key: SERIAL,
         "parameter": "3",
     }
+
+
+@pytest.mark.parametrize(
+    ("answer", "error", "detail"),
+    [
+        # the cloud answered: it refused the request, it is not unreachable
+        pytest.param({"status": 500}, JudoServerError, "HTTP status 500", id="500"),
+        pytest.param({"status": 400}, JudoServerError, "HTTP status 400", id="400"),
+        pytest.param(
+            {"status": 503}, JudoConnectionError, "HTTP status 503", id="gateway"
+        ),
+        pytest.param(
+            {"exc": aiohttp.ClientConnectionError()},
+            JudoConnectionError,
+            "ClientConnectionError",
+            id="no_connection",
+        ),
+        pytest.param(
+            {"exc": TimeoutError()}, JudoConnectionError, "TimeoutError", id="timeout"
+        ),
+    ],
+)
+async def test_request_errors(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    answer: dict[str, Any],
+    error: type[JudoError],
+    detail: str,
+) -> None:
+    """HTTP error answers are server errors, missing answers connection errors."""
+    aioclient_mock.get(f"{BASE_URL}?command=login", **answer)
+    client = JudoClient(async_get_clientsession(hass), "judouser", "secret")
+    with pytest.raises(error, match=detail) as exc:
+        await client.login()
+    # JudoServerError is a JudoConnectionError, so check the exact class
+    assert type(exc.value) is error

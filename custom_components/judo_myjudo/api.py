@@ -30,6 +30,8 @@ BASE_URL = "https://www.myjudo.eu/interface/"
 # While the cloud is down it may accept no connections at all; give up on the
 # connection sooner than on a slow answer.
 TIMEOUT = aiohttp.ClientTimeout(total=30, connect=10)
+# Sent by the proxy in front of the cloud when the cloud itself does not answer
+GATEWAY_ERRORS = frozenset({502, 503, 504})
 # Application key the JU-Control web app sends with its login
 APPLICATION = "JC"
 # The cloud reports timestamps in German local time without an offset.
@@ -373,6 +375,10 @@ class JudoClient:
             ) as resp:
                 resp.raise_for_status()
                 text = await resp.text()
+        except aiohttp.ClientResponseError as err:
+            if err.status in GATEWAY_ERRORS:
+                raise JudoConnectionError(f"HTTP status {err.status}") from err
+            raise JudoServerError(f"HTTP status {err.status}") from err
         except (aiohttp.ClientError, TimeoutError) as err:
             raise JudoConnectionError(
                 f"Request failed: {err.__class__.__name__}"

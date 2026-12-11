@@ -3,6 +3,7 @@
 from typing import Any
 from unittest.mock import patch
 
+import aiohttp
 from homeassistant import config_entries
 from homeassistant.const import CONF_PASSWORD, CONF_SCAN_INTERVAL, CONF_USERNAME
 from homeassistant.core import HomeAssistant
@@ -31,7 +32,12 @@ LOGIN_ERRORS = [
         "invalid_auth",
         id="invalid_auth",
     ),
-    pytest.param({"status": 503}, "cannot_connect", id="cannot_connect"),
+    # config flows only use the standard errors, also when the cloud answered
+    pytest.param({"status": 500}, "cannot_connect", id="refused"),
+    pytest.param({"status": 503}, "cannot_connect", id="gateway"),
+    pytest.param(
+        {"exc": aiohttp.ClientConnectionError()}, "cannot_connect", id="no_connection"
+    ),
 ]
 
 

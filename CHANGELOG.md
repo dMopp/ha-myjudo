@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.5.1] - 2026-12-11
+
+### Fixed
+- When the cloud answered a request with an HTTP error status, Home Assistant said "The JU-Control cloud could not be reached", although the cloud was up (seen on 2026-12-11 when it refused a command). Such answers now show "The JU-Control cloud refused the request", with the status code in the debug log. Gateway errors (502, 503, 504), which the cloud's proxy sends when the cloud itself does not answer, still count as not reachable, as do missing answers and timeouts. Setup and re-authentication keep showing the standard error
+
 ## [0.5.0] - 2026-12-11
 
 ### Added
