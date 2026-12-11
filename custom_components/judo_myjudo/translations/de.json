@@ -103,6 +103,30 @@
       },
       "extraction_time": {
         "name": "Max. Entnahmedauer"
+      },
+      "shower_hardness": {
+        "name": "Härte Duschen"
+      },
+      "shower_duration": {
+        "name": "Dauer Duschen"
+      },
+      "watering_hardness": {
+        "name": "Härte Gartenbewässerung"
+      },
+      "watering_duration": {
+        "name": "Dauer Gartenbewässerung"
+      },
+      "heater_filling_hardness": {
+        "name": "Härte Heizungsbefüllung"
+      },
+      "heater_filling_duration": {
+        "name": "Dauer Heizungsbefüllung"
+      },
+      "washing_hardness": {
+        "name": "Härte Waschen"
+      },
+      "washing_duration": {
+        "name": "Dauer Waschen"
       }
     },
     "select": {
@@ -113,6 +137,16 @@
           "lock": "Absperren",
           "mode_1": "Urlaubsmodus 1",
           "mode_2": "Urlaubsmodus 2"
+        }
+      },
+      "water_scene": {
+        "name": "Wasserszene",
+        "state": {
+          "normal": "Normalbetrieb",
+          "shower": "Duschen",
+          "watering": "Gartenbewässerung",
+          "heater_filling": "Heizungsbefüllung",
+          "washing": "Waschen"
         }
       }
     },

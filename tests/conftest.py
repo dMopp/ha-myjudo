@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlencode
 
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import HomeAssistant
@@ -12,7 +13,7 @@ import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
-from custom_components.judo_myjudo.api import BASE_URL
+from custom_components.judo_myjudo.api import BASE_URL, WATER_SCENES
 from custom_components.judo_myjudo.const import DOMAIN
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -53,6 +54,13 @@ def mock_cloud(
     aioclient_mock.get(f"{BASE_URL}?command=get+device+data", json=device_data)
     aioclient_mock.get(f"{BASE_URL}?command=get+error+messages", json=error_messages)
     aioclient_mock.get(f"{BASE_URL}?command=write+data", json={"status": "ok"})
+    for scene in WATER_SCENES.values():
+        for command in (scene.hardness_command, scene.hours_command):
+            if command is not None:
+                aioclient_mock.get(
+                    f"{BASE_URL}?{urlencode({'command': command})}",
+                    json={"status": "ok"},
+                )
 
 
 @pytest.fixture

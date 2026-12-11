@@ -74,9 +74,18 @@ repeat the request once.
 | `data[0].sv`, `data[0].hv` | Software and hardware version |
 | `data[0].data` | Registers: `{"<index>": {"data": "<hex>"}}`, plus `lu` (last update, German local time without offset) |
 
+Water scenes, next to `data` in the device entry (see [Water scenes](#water-scenes)):
+
+| Field | Meaning |
+| --- | --- |
+| `waterscene` | Active scene: `normal`, `shower`, `watering`, `heaterfilling`, `washing`; empty or `null` counts as `normal` |
+| `disable_time` | End of the active scene, Unix time; empty in normal operation |
+| `waterscene_normal` | Hardness of normal operation, °dH |
+| `hardness_shower`, `hardness_watering`, `hardness_heater`, `hardness_washing` | Hardness of each scene, °dH |
+| `waterscene_time`, `waterscene_time_garden`, `waterscene_time_heater`, `waterscene_time_washing` | Duration of the shower, watering, heater filling and washing scene in hours; `null` if never set |
+
 Seen but not used and not verified: `bct` (bus type, e.g. `rs485`), `installation_date`,
-`waterscene*` and `hardness_*` (water scenes of the app), `sleepmode_time`,
-`holiday_mode`, `utc_offset`, `auto_time_change`.
+`sleepmode_time`, `holiday_mode`, `utc_offset`, `auto_time_change`.
 
 ### `command=get error messages`
 
@@ -106,6 +115,65 @@ serial_number=<serial>  dt=<dt>  da=<da>  index=<index>  data=<hex or empty>  ro
 Leaving holiday mode "shut off" or a running sleep mode needs index 73 first.
 Sending 73 in other cases can reopen a valve the leakage protection closed after
 an alarm.
+
+### Water scenes
+
+The JU-Control web app (`js/knm_config.js`) starts a water scene with
+`write data` to the scene's own index and three extra parameters:
+
+```
+index=<201-205>  data=<hardness, °dH, see below>  action=<scene>  sleeptime=<hours>  disable_time=<end, Unix time>
+```
+
+| Index | `action` | Hardness from | Duration from |
+| --- | --- | --- | --- |
+| 201 | `normal` | `waterscene_normal` | none: `sleeptime` and `disable_time` empty |
+| 202 | `shower` | `hardness_shower` | `waterscene_time` |
+| 203 | `watering` | `hardness_watering` | `waterscene_time_garden` |
+| 204 | `heaterfilling` | `hardness_heater` | `waterscene_time_heater` |
+| 205 | `washing` | `hardness_washing` | `waterscene_time_washing` |
+
+Without a duration the app uses 2 hours; without a scene hardness 4 (shower),
+10 (watering) or 1 (heater filling, washing) °dH. It sends the same request a
+second time after 5 seconds. Ending the scene at `disable_time` is left to the
+device and the cloud; the app only shows the time remaining.
+
+Seen on an i-soft (`0x32`, 2026-12-11): the device applies a scene within about
+10 seconds (register 790 shows the scene hardness, `waterscene` the scene).
+Garden watering also puts the leakage protection to sleep for `sleeptime` hours
+(register 792 byte 9) and stores `sleeptime` as the sleep mode duration
+(byte 19, `sleepmodusZeit` in the web app); switching back to normal ends the
+sleep, the stored duration stays. Shower, heater filling and washing leave the
+sleep mode alone.
+
+The app sends the hardness of normal operation as hex without leading zero
+(`5`, `c`), but a scene hardness in decimal (`6`, `10`). The integration does the
+same. Tested on an i-soft: the cloud answers a scene hardness sent as hex
+(`0A` for 10 °dH) with an HTTP error, `10` works.
+
+`set_optisoft_waterscene` (`serialnumber`, `parameter=<scene>`, `time=<end>`)
+is what the app sends for OptiSoft and i-soft plus devices; it is not used for
+i-soft safe / safe+.
+
+### Water scene settings
+
+The hardness and duration of each scene are stored in the cloud, not on the
+device. The app changes them with their own commands (`js/optiSoft_config.js`
+`changeSceneHardness`, `js/knm_config.js`), each with the serial number and
+`parameter`. The serial number goes as `serialnumber` for a hardness but as
+`serial_number` for a duration; the cloud answers a duration sent with
+`serialnumber` with an HTTP error (tested on an i-soft).
+
+| Scene | Hardness (°dH, decimal) | Duration (hours) |
+| --- | --- | --- |
+| Shower | `set waterscene shower` | `set_waterscene_time` |
+| Garden watering | `set waterscene watering` | `set_waterscene_time_garden` |
+| Heater filling | `set waterscene heaterfilling` | `set_waterscene_time_heater` |
+| Washing | `set waterscene washing` | `set_waterscene_time_washing` |
+
+The app offers durations of 1 to 10 hours and hardnesses from 1 °dH up to the
+raw water hardness, at least 10 °dH. It treats an unset or zero value as its
+default (see [Water scenes](#water-scenes)); the integration does the same.
 
 ## Registers
 
