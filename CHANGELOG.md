@@ -4,6 +4,10 @@
 
 ### Added
 - **Water scene** select (#13): shows the active water scene of the JU-Control app and switches it (normal operation, shower, garden watering, heating filling, washing). A scene is started with the hardness and duration set in the JU-Control app (2 hours if none is set), the same way the app starts it. Like in the app, garden watering puts the leakage protection to sleep for that time, and the device keeps that time as its sleep mode duration. Tested on an i-soft
+- **Water scene settings** (#13): hardness and duration of each scene as configuration entities, stored in the cloud like the JU-Control app does it. Tested on an i-soft
+
+### Fixed
+- Target hardness is now sent like the JU-Control app does it, marked as the hardness of normal operation (`action=normal`, devices with water scenes only). Before, a hardness changed in Home Assistant was not taken over as the one of normal operation, so ending a water scene could restore an older hardness. Tested on an i-soft
 
 ## [0.4.1] - 2026-12-09
 

@@ -134,13 +134,7 @@ class JudoCoordinator(DataUpdateCoordinator[dict[str, JudoDevice]]):
         extra: Mapping[str, str] | None = None,
     ) -> None:
         """Write a register and raise a user-facing error on failure."""
-        device = self.data.get(serial) if self.data else None
-        if device is None:
-            raise HomeAssistantError(
-                translation_domain=DOMAIN,
-                translation_key="device_not_found",
-                translation_placeholders={"serial": serial},
-            )
+        device = self._device(serial)
         try:
             await self.client.write(device, index, data, extra)
         except JudoError as err:
@@ -148,6 +142,30 @@ class JudoCoordinator(DataUpdateCoordinator[dict[str, JudoDevice]]):
             raise HomeAssistantError(
                 translation_domain=DOMAIN, translation_key=_error_key(err)
             ) from err
+
+    async def async_set_scene_setting(
+        self, serial: str, command: str, value: int
+    ) -> None:
+        """Store a water scene setting and raise a user-facing error on failure."""
+        device = self._device(serial)
+        try:
+            await self.client.set_scene_setting(device, command, value)
+        except JudoError as err:
+            _LOGGER.debug("%s failed: %s", command, err)
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key=_error_key(err)
+            ) from err
+
+    def _device(self, serial: str) -> JudoDevice:
+        """Device of the last poll, or a user-facing error if it is gone."""
+        device = self.data.get(serial) if self.data else None
+        if device is None:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="device_not_found",
+                translation_placeholders={"serial": serial},
+            )
+        return device
 
     def set_optimistic(self, serial: str, key: str, value: object) -> None:
         """Show a written value right away; the next poll confirms it."""

@@ -153,9 +153,27 @@ same. Tested on an i-soft: the cloud answers a scene hardness sent as hex
 
 `set_optisoft_waterscene` (`serialnumber`, `parameter=<scene>`, `time=<end>`)
 is what the app sends for OptiSoft and i-soft plus devices; it is not used for
-i-soft safe / safe+. The scene hardnesses and durations are changed with
-`set waterscene <scene>` and `set_waterscene_time[_garden|_heater|_washing]`
-(`serialnumber`, `parameter`); the integration does not use them.
+i-soft safe / safe+.
+
+### Water scene settings
+
+The hardness and duration of each scene are stored in the cloud, not on the
+device. The app changes them with their own commands (`js/optiSoft_config.js`
+`changeSceneHardness`, `js/knm_config.js`), each with the serial number and
+`parameter`. The serial number goes as `serialnumber` for a hardness but as
+`serial_number` for a duration; the cloud answers a duration sent with
+`serialnumber` with an HTTP error (tested on an i-soft).
+
+| Scene | Hardness (°dH, decimal) | Duration (hours) |
+| --- | --- | --- |
+| Shower | `set waterscene shower` | `set_waterscene_time` |
+| Garden watering | `set waterscene watering` | `set_waterscene_time_garden` |
+| Heater filling | `set waterscene heaterfilling` | `set_waterscene_time_heater` |
+| Washing | `set waterscene washing` | `set_waterscene_time_washing` |
+
+The app offers durations of 1 to 10 hours and hardnesses from 1 °dH up to the
+raw water hardness, at least 10 °dH. It treats an unset or zero value as its
+default (see [Water scenes](#water-scenes)); the integration does the same.
 
 ## Registers
 

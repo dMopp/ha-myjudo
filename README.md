@@ -21,13 +21,23 @@ Written for devices with JUDO's **older connectivity module**, which reports to 
 | Platform | Entities |
 | --- | --- |
 | Sensor | Total / soft / hard water (energy dashboard ready), water flow, raw water hardness, salt range, days to next service, regeneration count, battery, last message (translated warning/error), time of last message, last regeneration, last device update |
-| Number | Target hardness, salt stock, sleep mode (hours), max. flow, max. extraction quantity, max. extraction time |
+| Number | Target hardness, salt stock, sleep mode (hours), max. flow, max. extraction quantity, max. extraction time, hardness and duration of each water scene |
 | Valve | Water supply (leakage protection valve) open/close |
 | Select | Holiday mode (off, shut off, mode 1, mode 2), water scene (normal operation, shower, garden watering, heating filling, washing) |
 | Button | Start regeneration |
 | Binary sensor | Cloud connection, regeneration running |
 
-A water scene is started with the hardness and duration set in the JU-Control app (2 hours if none is set), the same way the app starts it. Like in the app, *garden watering* puts the leakage protection to sleep for that time so it does not shut off the water while you water the garden, and the device keeps that time as its sleep mode duration.
+A water scene is started with its hardness and duration, the same way the JU-Control app starts it. Both are shared with the app and can be changed on either side: in Home Assistant they are configuration entities of the device (e.g. *Shower hardness*, *Shower duration*; 1–10 hours, 2 hours if never set). Like in the app, *garden watering* puts the leakage protection to sleep for that time so it does not shut off the water while you water the garden, and the device keeps that time as its sleep mode duration.
+
+To start a scene from an automation or script, use the standard *Select: Select option* action:
+
+```yaml
+action: select.select_option
+target:
+  entity_id: select.judo_water_scene
+data:
+  option: watering  # normal, shower, watering, heater_filling, washing
+```
 
 Entities are only created for values your device reports (e.g. the battery only if a backup battery is fitted). Several devices on one account are supported.
 

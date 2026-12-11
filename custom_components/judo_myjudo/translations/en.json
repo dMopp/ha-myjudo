@@ -103,6 +103,30 @@
       },
       "extraction_time": {
         "name": "Max. extraction time"
+      },
+      "shower_hardness": {
+        "name": "Shower hardness"
+      },
+      "shower_duration": {
+        "name": "Shower duration"
+      },
+      "watering_hardness": {
+        "name": "Garden watering hardness"
+      },
+      "watering_duration": {
+        "name": "Garden watering duration"
+      },
+      "heater_filling_hardness": {
+        "name": "Heating filling hardness"
+      },
+      "heater_filling_duration": {
+        "name": "Heating filling duration"
+      },
+      "washing_hardness": {
+        "name": "Washing hardness"
+      },
+      "washing_duration": {
+        "name": "Washing duration"
       }
     },
     "select": {

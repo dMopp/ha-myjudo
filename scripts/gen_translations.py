@@ -145,6 +145,20 @@ ENTITIES = {
         "max_flow": ("Max. flow", "Max. Durchfluss"),
         "extraction_quantity": ("Max. extraction quantity", "Max. Entnahmemenge"),
         "extraction_time": ("Max. extraction time", "Max. Entnahmedauer"),
+        "shower_hardness": ("Shower hardness", "Härte Duschen"),
+        "shower_duration": ("Shower duration", "Dauer Duschen"),
+        "watering_hardness": ("Garden watering hardness", "Härte Gartenbewässerung"),
+        "watering_duration": ("Garden watering duration", "Dauer Gartenbewässerung"),
+        "heater_filling_hardness": (
+            "Heating filling hardness",
+            "Härte Heizungsbefüllung",
+        ),
+        "heater_filling_duration": (
+            "Heating filling duration",
+            "Dauer Heizungsbefüllung",
+        ),
+        "washing_hardness": ("Washing hardness", "Härte Waschen"),
+        "washing_duration": ("Washing duration", "Dauer Waschen"),
     },
     "select": {
         "holiday_mode": ("Holiday mode", "Urlaubsmodus"),

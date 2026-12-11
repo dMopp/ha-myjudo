@@ -59,6 +59,11 @@ async def test_states(hass, setup_integration):
     assert state(hass, "number", "max_flow").state == "3000"
     assert state(hass, "select", "holiday_mode").state == "off"
     assert state(hass, "select", "water_scene").state == "normal"
+    # Scene settings from the cloud; heater filling has no duration set: 2 h
+    assert state(hass, "number", "shower_hardness").state == "6"
+    assert state(hass, "number", "watering_duration").state == "1"
+    assert state(hass, "number", "heater_filling_duration").state == "2"
+    assert state(hass, "number", "washing_hardness").state == "6"
     assert state(hass, "valve", "valve").state == "open"
     assert state(hass, "binary_sensor", "online").state == "on"
     assert state(hass, "binary_sensor", "regeneration_running").state == "off"
@@ -262,6 +267,33 @@ async def test_set_numbers(hass, setup_integration, mock_api):
         )
     assert writes(mock_api) == [("75", "C409"), ("94", "A861"), ("60", "06")]
     assert state(hass, "number", "max_flow").state == "2500"
+    # like the app: the target hardness is also the one of normal operation
+    actions = [url.query.get("action") for _m, url, _d, _h in mock_api.mock_calls]
+    assert actions[-1] == "normal"
+
+
+async def test_target_hardness_without_water_scenes(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    aioclient_mock: AiohttpClientMocker,
+    device_data: dict[str, Any],
+    error_messages: dict[str, Any],
+) -> None:
+    """Devices without water scenes get the target hardness without an action."""
+    del device_data["data"][0]["waterscene"]
+    mock_cloud(aioclient_mock, device_data, error_messages)
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    await hass.services.async_call(
+        "number",
+        "set_value",
+        {ATTR_ENTITY_ID: entity_id(hass, "number", "output_hardness"), "value": 6},
+        blocking=True,
+    )
+    _method, url, _data, _headers = aioclient_mock.mock_calls[-1]
+    assert url.query["index"] == "60"
+    assert "action" not in url.query
 
 
 async def test_sleep_mode(hass, setup_integration, mock_api):
@@ -423,6 +455,8 @@ async def test_device_removed_from_account(
         ("sensor", "hard_water"),
         ("sensor", "last_regeneration"),
         ("binary_sensor", "online"),
+        ("number", "shower_hardness"),
+        ("select", "water_scene"),
     ):
         assert state(hass, platform, key).state == "unavailable"
 
@@ -618,4 +652,101 @@ async def test_no_water_scenes(
     assert await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
     assert hass.states.get(WATER_SCENE) is None
+    assert not er.async_get(hass).async_get_entity_id(
+        "number", DOMAIN, f"{SERIAL}_shower_hardness"
+    )
     assert hass.states.get("select.judo_holiday_mode") is not None
+
+
+def scene_settings(mock: AiohttpClientMocker) -> list[tuple[str, str]]:
+    """(command, parameter) of all scene settings sent so far."""
+    return [
+        (url.query["command"], url.query["parameter"])
+        for _method, url, _data, _headers in mock.mock_calls
+        if "parameter" in url.query
+    ]
+
+
+@pytest.mark.usefixtures("setup_integration")
+async def test_scene_settings(
+    hass: HomeAssistant,
+    mock_api: AiohttpClientMocker,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Scene settings are stored like the app does, and used for the next scene."""
+    freezer.move_to(NOW)
+    for key, value in (("watering_hardness", 12), ("watering_duration", 3)):
+        await hass.services.async_call(
+            "number",
+            "set_value",
+            {ATTR_ENTITY_ID: entity_id(hass, "number", key), "value": value},
+            blocking=True,
+        )
+    assert scene_settings(mock_api) == [
+        ("set waterscene watering", "12"),
+        ("set_waterscene_time_garden", "3"),
+    ]
+    assert state(hass, "number", "watering_hardness").state == "12"
+    assert state(hass, "number", "watering_duration").state == "3"
+    await hass.services.async_call(
+        "select",
+        "select_option",
+        {ATTR_ENTITY_ID: WATER_SCENE, "option": "watering"},
+        blocking=True,
+    )
+    assert scene_writes(mock_api) == [
+        ("203", "12", "watering", "3", str(NOW_TS + 3 * 3600))
+    ]
+
+
+@pytest.mark.parametrize(
+    ("input_hardness", "maximum"),
+    [
+        # the fixture's raw water hardness is 15 °dH
+        pytest.param(None, 15.0, id="up_to_raw_water_hardness"),
+        pytest.param(8, 10.0, id="at_least_10"),
+    ],
+)
+async def test_scene_hardness_maximum(
+    hass: HomeAssistant,
+    setup_integration: MockConfigEntry,
+    input_hardness: int | None,
+    maximum: float,
+) -> None:
+    """Scene hardnesses go up to the raw water hardness, at least 10 °dH (app)."""
+    if input_hardness is not None:
+        coordinator = setup_integration.runtime_data
+        coordinator.set_optimistic(SERIAL, "input_hardness", input_hardness)
+        await hass.async_block_till_done()
+    for key in ("shower_hardness", "watering_hardness"):
+        assert state(hass, "number", key).attributes["max"] == maximum
+    assert state(hass, "number", "shower_duration").attributes["max"] == 10
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(
+            "number",
+            "set_value",
+            {ATTR_ENTITY_ID: entity_id(hass, "number", "shower_duration"), "value": 11},
+            blocking=True,
+        )
+
+
+async def test_scene_setting_error(
+    hass: HomeAssistant,
+    setup_integration: MockConfigEntry,
+    aioclient_mock: AiohttpClientMocker,
+) -> None:
+    """A rejected scene setting raises a translated error and keeps the value."""
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(
+        f"{BASE_URL}?command=set+waterscene+shower",
+        json={"status": "error", "data": "not allowed"},
+    )
+    with pytest.raises(HomeAssistantError) as exc:
+        await hass.services.async_call(
+            "number",
+            "set_value",
+            {ATTR_ENTITY_ID: entity_id(hass, "number", "shower_hardness"), "value": 3},
+            blocking=True,
+        )
+    assert exc.value.translation_key == "server_error"
+    assert state(hass, "number", "shower_hardness").state == "6"

@@ -31,6 +31,11 @@ from .api import (
     CMD_OUTPUT_HARDNESS,
     CMD_SALT_STOCK,
     CMD_SLEEP_MODE,
+    SCENE_HARDNESS_MAX,
+    SCENE_HARDNESS_MIN,
+    SCENE_HOURS_MAX,
+    SCENE_HOURS_MIN,
+    WATER_SCENES,
     le_hex,
 )
 from .const import (
@@ -52,6 +57,9 @@ class JudoNumberDescription(NumberEntityDescription):
     """Writable register. `write` sends the value, returns nothing."""
 
     write: Callable[[JudoCoordinator, str, float], Awaitable[None]]
+    # Raise the maximum to the raw water hardness, as the JU-Control app does
+    # for scene hardnesses.
+    max_to_input_hardness: bool = False
 
 
 def _register(
@@ -80,6 +88,15 @@ async def _write_sleep_mode(
     await coordinator.async_write(serial, CMD_SLEEP_MODE)
 
 
+def _scene_setting(
+    command: str,
+) -> Callable[[JudoCoordinator, str, float], Awaitable[None]]:
+    async def write(coordinator: JudoCoordinator, serial: str, value: float) -> None:
+        await coordinator.async_set_scene_setting(serial, command, int(value))
+
+    return write
+
+
 async def _write_hardness(
     coordinator: JudoCoordinator, serial: str, value: float
 ) -> None:
@@ -101,7 +118,14 @@ async def _write_hardness(
                     "minimum": str(minimum),
                 },
             )
-    await coordinator.async_write(serial, CMD_OUTPUT_HARDNESS, le_hex(target, 8))
+    # The JU-Control app marks the target hardness as the one of normal
+    # operation (js/knm_config.js), which a water scene returns to.
+    extra = (
+        {"action": "normal"}
+        if coordinator.data[serial].values["water_scenes"]
+        else None
+    )
+    await coordinator.async_write(serial, CMD_OUTPUT_HARDNESS, le_hex(target, 8), extra)
 
 
 NUMBERS: tuple[JudoNumberDescription, ...] = (
@@ -168,6 +192,38 @@ NUMBERS: tuple[JudoNumberDescription, ...] = (
 )
 
 
+# Hardness and duration of each water scene, stored in the cloud like the
+# JU-Control app does. The sodium limit of the target hardness is not applied:
+# a scene only runs for a few hours, and the app does not check it either.
+SCENE_NUMBERS: tuple[JudoNumberDescription, ...] = tuple(
+    description
+    for name, scene in WATER_SCENES.items()
+    if scene.hardness_command is not None and scene.hours_command is not None
+    for description in (
+        JudoNumberDescription(
+            key=f"{name}_hardness",
+            native_min_value=SCENE_HARDNESS_MIN,
+            native_max_value=SCENE_HARDNESS_MAX,
+            native_step=1,
+            native_unit_of_measurement=UNIT_HARDNESS,
+            entity_category=EntityCategory.CONFIG,
+            max_to_input_hardness=True,
+            write=_scene_setting(scene.hardness_command),
+        ),
+        JudoNumberDescription(
+            key=f"{name}_duration",
+            device_class=NumberDeviceClass.DURATION,
+            native_min_value=SCENE_HOURS_MIN,
+            native_max_value=SCENE_HOURS_MAX,
+            native_step=1,
+            native_unit_of_measurement=UnitOfTime.HOURS,
+            entity_category=EntityCategory.CONFIG,
+            write=_scene_setting(scene.hours_command),
+        ),
+    )
+)
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: JudoConfigEntry,
@@ -177,7 +233,7 @@ async def async_setup_entry(
     async_add_entities(
         JudoNumber(coordinator, serial, desc)
         for serial in coordinator.data
-        for desc in NUMBERS
+        for desc in (*NUMBERS, *SCENE_NUMBERS)
         if has_value(coordinator, serial, desc.key)
     )
 
@@ -200,6 +256,17 @@ class JudoNumber(JudoEntity, NumberEntity):
     @property
     def native_value(self) -> float | None:
         return self.device.values.get(self.value_key)
+
+    @property
+    def native_max_value(self) -> float:
+        maximum = super().native_max_value
+        # Also read while unavailable, when the device may be gone
+        device = self.coordinator.data.get(self.serial)
+        if self.entity_description.max_to_input_hardness and device is not None:
+            input_hardness = device.values.get("input_hardness")
+            if input_hardness is not None:
+                return max(maximum, int(input_hardness))
+        return maximum
 
     async def async_set_native_value(self, value: float) -> None:
         await self.entity_description.write(self.coordinator, self.serial, value)
