@@ -3,6 +3,7 @@
 from datetime import timedelta
 from typing import Any
 
+import aiohttp
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
 from homeassistant.const import ATTR_ENTITY_ID
@@ -250,11 +251,26 @@ async def test_hard_water_after_restart_then_drop(
     )
 
 
-async def test_offline_cloud_retries(hass, config_entry, aioclient_mock):
-    aioclient_mock.get(f"{BASE_URL}?command=login", status=500)
+@pytest.mark.parametrize(
+    "answer",
+    [
+        pytest.param({"exc": aiohttp.ClientConnectionError()}, id="no_connection"),
+        pytest.param({"status": 500}, id="http_status"),
+    ],
+)
+async def test_failing_login_retries(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    aioclient_mock: AiohttpClientMocker,
+    answer: dict[str, Any],
+) -> None:
+    """Only a rejected login can lead to a password prompt, other errors retry."""
+    aioclient_mock.get(f"{BASE_URL}?command=login", **answer)
     config_entry.add_to_hass(hass)
     await hass.config_entries.async_setup(config_entry.entry_id)
     assert config_entry.state is ConfigEntryState.SETUP_RETRY
+    assert not hass.data.get(AUTH_FAILED_SINCE)
+    assert not reauth_flows(hass)
 
 
 async def test_set_numbers(hass, setup_integration, mock_api):
@@ -394,7 +410,15 @@ async def test_holiday_off_keeps_valve_closed(hass, setup_integration, mock_api)
             "server_error",
             id="server_error",
         ),
-        pytest.param({"status": 500}, "cannot_connect", id="cannot_connect"),
+        # the cloud answered with an error status: it is reachable
+        pytest.param({"status": 500}, "server_error", id="http_status"),
+        pytest.param({"status": 502}, "cannot_connect", id="gateway"),
+        pytest.param(
+            {"exc": aiohttp.ClientConnectionError()},
+            "cannot_connect",
+            id="no_connection",
+        ),
+        pytest.param({"exc": TimeoutError()}, "cannot_connect", id="timeout"),
     ],
 )
 async def test_update_error(hass, setup_integration, aioclient_mock, answer, key):
@@ -410,24 +434,45 @@ async def test_update_error(hass, setup_integration, aioclient_mock, answer, key
 
 
 @pytest.mark.parametrize(
-    ("login", "answer", "key"),
+    ("login", "answer", "key", "logins"),
     [
         pytest.param(
             LOGIN_OK,
             {"json": {"status": "error", "data": "device offline"}},
             "server_error",
+            0,
             id="server_error",
         ),
-        pytest.param(LOGIN_OK, {"status": 500}, "cannot_connect", id="cannot_connect"),
+        # 2026-12-11: the cloud refused a write with an error status while it
+        # answered everything else normally
+        pytest.param(LOGIN_OK, {"status": 400}, "server_error", 0, id="http_status"),
+        pytest.param(
+            LOGIN_OK,
+            {"exc": aiohttp.ClientConnectionError()},
+            "cannot_connect",
+            0,
+            id="no_connection",
+        ),
+        # expired token, the new login is answered with an error status
+        pytest.param(
+            {"status": 500},
+            {"json": {"status": "error", "data": "login failed"}},
+            "server_error",
+            1,
+            id="login_http_status",
+        ),
         pytest.param(
             {"json": {"status": "error", "data": "login failed"}},
             {"json": {"status": "error", "data": "login failed"}},
             "login_rejected",
+            1,
             id="login_rejected",
         ),
     ],
 )
-async def test_write_error(hass, setup_integration, aioclient_mock, login, answer, key):
+async def test_write_error(
+    hass, setup_integration, aioclient_mock, login, answer, key, logins
+):
     """Write errors carry a translated message without English details."""
     aioclient_mock.clear_requests()
     aioclient_mock.get(f"{BASE_URL}?command=login", **login)
@@ -441,6 +486,36 @@ async def test_write_error(hass, setup_integration, aioclient_mock, login, answe
         )
     assert exc.value.translation_key == key
     assert not exc.value.translation_placeholders
+    assert [c[1].query["command"] for c in aioclient_mock.mock_calls].count(
+        "login"
+    ) == logins
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        pytest.param({"status": 500}, id="http_status"),
+        pytest.param({"exc": aiohttp.ClientConnectionError()}, id="no_connection"),
+        pytest.param({"json": {"status": "error", "data": "busy"}}, id="refused"),
+    ],
+)
+async def test_message_log_error_keeps_message(
+    hass: HomeAssistant,
+    setup_integration: MockConfigEntry,
+    aioclient_mock: AiohttpClientMocker,
+    device_data: dict[str, Any],
+    answer: dict[str, Any],
+) -> None:
+    """A failing message log keeps the last message and the update succeeds."""
+    # http_status passes only while JudoServerError stays a JudoConnectionError
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(f"{BASE_URL}?command=get+device+data", json=device_data)
+    aioclient_mock.get(f"{BASE_URL}?command=get+error+messages", **answer)
+    coordinator = setup_integration.runtime_data
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert coordinator.last_update_success
+    assert state(hass, "sensor", "last_message").state == "w_28"
 
 
 async def test_device_removed_from_account(
