@@ -9,11 +9,22 @@ from homeassistant.const import (
     Platform,
 )
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.typing import ConfigType
 
 from .api import JudoClient
-from .const import CONF_MODEL, CONF_SOFTWELL_P, MODEL_AUTO, MODEL_SOFTWELL_P
+from .const import (
+    CONF_MODEL,
+    CONF_SOFTWELL_P,
+    DOMAIN,
+    MODEL_AUTO,
+    MODEL_SOFTWELL_P,
+)
 from .coordinator import JudoConfigEntry, JudoCoordinator
+from .services import async_setup_services
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 PLATFORMS: list[Platform] = [
     Platform.BINARY_SENSOR,
@@ -23,6 +34,12 @@ PLATFORMS: list[Platform] = [
     Platform.SENSOR,
     Platform.VALVE,
 ]
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Set up the actions of JUDO myjudo."""
+    async_setup_services(hass)
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: JudoConfigEntry) -> bool:

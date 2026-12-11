@@ -1,0 +1,29 @@
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    # Leave new releases a week to be pulled if they turn out broken or malicious
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    # Leave new releases a week to be pulled if they turn out broken or malicious
+    cooldown:
+      default-days: 7
+    ignore:
+      # Lowest supported Home Assistant version, kept in line with hacs.json.
+      # Tests use the version pytest-homeassistant-custom-component pins.
+      - dependency-name: "homeassistant"
+    groups:
+      python:
+        patterns:
+          - "*"

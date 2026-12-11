@@ -21,13 +21,13 @@ Written for devices with JUDO's **older connectivity module**, which reports to 
 | Platform | Entities |
 | --- | --- |
 | Sensor | Total / soft / hard water (energy dashboard ready), water flow, raw water hardness, salt range, days to next service, regeneration count, battery, last message (translated warning/error), time of last message, last regeneration, last device update |
-| Number | Target hardness, salt stock, sleep mode (hours), max. flow, max. extraction quantity, max. extraction time, hardness and duration of each water scene |
-| Valve | Water supply (leakage protection valve) open/close |
-| Select | Holiday mode (off, shut off, mode 1, mode 2), water scene (normal operation, shower, garden watering, heating filling, washing) |
+| Number | Desired water hardness, salt supply, sleep mode (hours), max. water flow, max. withdrawal quantity, max. withdrawal time, hardness and duration of each water scene |
+| Valve | Leakage protection (the device's shut-off valve) open/close |
+| Select | Holiday mode (off, shut off water, mode 1, mode 2), water scene (normal mode, shower, garden irrigation, heating system filling, washing) |
 | Button | Start regeneration |
 | Binary sensor | Cloud connection, regeneration running |
 
-A water scene is started with its hardness and duration, the same way the JU-Control app starts it. Both are shared with the app and can be changed on either side: in Home Assistant they are configuration entities of the device (e.g. *Shower hardness*, *Shower duration*; 1–10 hours, 2 hours if never set). Like in the app, *garden watering* puts the leakage protection to sleep for that time so it does not shut off the water while you water the garden, and the device keeps that time as its sleep mode duration.
+A water scene is started with its hardness and duration, the same way the JU-Control app starts it. Both are shared with the app and can be changed on either side: in Home Assistant they are configuration entities of the device (e.g. *Water scene hardness (shower)*, *Water scene duration (shower)*; 1–10 hours, 2 hours if never set). Like in the app, *garden irrigation* puts the leakage protection to sleep for that time so it does not shut off the water while you water the garden, and the device keeps that time as its sleep mode duration.
 
 To start a scene from an automation or script, use the standard *Select: Select option* action:
 
@@ -40,6 +40,21 @@ data:
 ```
 
 Entities are only created for values your device reports (e.g. the battery only if a backup battery is fitted). Several devices on one account are supported.
+
+All texts are in English and German, using the terms of the JU-Control app (*Wunschwasserhärte*, *Salzvorrat*, *Sleepmodus*, *Wasserszene*, …).
+
+## Actions
+
+### Refill salt (`judo_myjudo.refill_salt`)
+
+After filling salt into the container, enter the amount and the integration adds it to the salt supply, the same way the JU-Control app does: the current supply in whole kg (rounded down) plus the refilled amount, 5 to 50 kg in steps of 5 kg. The container holds 50 kg (25 kg on an i-soft K). If it already holds more than 45 kg (20 kg), the action refuses with *salt container full*; if the amount does not fit, it refuses and names the largest amount that does. To set the supply to an exact value instead, use the *Salt supply* number entity.
+
+```yaml
+action: judo_myjudo.refill_salt
+data:
+  device_id: 0123456789abcdef0123456789abcdef  # pick the JUDO device in the action editor
+  amount: 25
+```
 
 ## Installation
 
@@ -64,7 +79,7 @@ Copy `custom_components/judo_myjudo` into your `config/custom_components` folder
 | Option | Default | Meaning |
 | --- | --- | --- |
 | Model | Automatic | Selects which registers are read: *i-soft safe / safe+* or *SOFTwell P*. Automatic detects a SOFTwell P by its missing leakage protection data. |
-| Sodium in raw water | 0 mg/L | If set, target hardness values that would push sodium over the limit are refused. Ask your water supplier. 0 disables the check. |
+| Sodium in raw water | 0 mg/L | If set, desired water hardness values that would push sodium over the limit are refused. Ask your water supplier. 0 disables the check. |
 | Sodium limit | 200 mg/L | Legal limit in Germany. |
 
 The JU-Control cloud is polled every 30 seconds. Following the Home Assistant integration rules this is not an option; for an extra update in between, call the *Update entity* action (`homeassistant.update_entity`) on one of the entities.

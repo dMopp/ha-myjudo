@@ -49,6 +49,13 @@ CMD_HOLIDAY_MODE = 77
 CMD_SALT_STOCK = 94
 CMD_SLEEP_MODE = 171
 
+# Salt container size as the JU-Control app assumes it (js/knm_config.js,
+# "salz_nachfuellen"): 25 kg for the i-soft K family (device types from
+# js/deviceList.js), 50 kg for all others.
+SALT_CONTAINER_KG = 50
+SALT_CONTAINER_SMALL_KG = 25
+SALT_CONTAINER_SMALL_DT = frozenset({0x42, 0x43, 0x50, 0x51, 0x54, 0x67})
+
 HOLIDAY_OFF = "off"
 HOLIDAY_LOCK = "lock"
 HOLIDAY_MODE_1 = "mode_1"
@@ -340,6 +347,15 @@ def water_scene_command(
     extra["sleeptime"] = str(hours)
     extra["disable_time"] = str(now + hours * 3600)
     return spec.index, str(device.values[f"{scene}_hardness"]), extra
+
+
+def salt_container_kg(dt: str) -> int:
+    """Size of the salt container of a device type ("0x43")."""
+    try:
+        small = int(dt, 16) in SALT_CONTAINER_SMALL_DT
+    except ValueError:
+        small = False
+    return SALT_CONTAINER_SMALL_KG if small else SALT_CONTAINER_KG
 
 
 def le_hex(value: int, length: int) -> str:

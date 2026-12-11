@@ -24,8 +24,9 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7.0.1
+      # Keeps the token: the job pushes the release commit and tag
+      - name: Checkout repository # zizmor: ignore[artipacked]
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
           fetch-depth: 0
@@ -74,6 +75,20 @@ jobs:
       - name: Validate manifest.json
         run: jq . custom_components/judo_myjudo/manifest.json > /dev/null
 
+      - name: Take release notes from CHANGELOG.md
+        env:
+          NEW_VERSION: ${{ steps.version.outputs.new }}
+        run: |
+          awk -v version="$NEW_VERSION" '
+            index($0, "## [" version "]") == 1 { found = 1; next }
+            found && /^(## )?\[/ { exit }
+            found { print }
+          ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md" || {
+            echo "CHANGELOG.md has no section for ${NEW_VERSION}"
+            exit 1
+          }
+
       - name: Commit and tag
         env:
           NEW_VERSION: ${{ steps.version.outputs.new }}
@@ -94,5 +109,5 @@ jobs:
         run: |
           gh release create "v${NEW_VERSION}" \
             --title "v${NEW_VERSION}" \
-            --generate-notes \
+            --notes-file "$RUNNER_TEMP/notes.md" \
             --latest

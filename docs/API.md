@@ -102,19 +102,42 @@ serial_number=<serial>  dt=<dt>  da=<da>  index=<index>  data=<hex or empty>  ro
 
 | Index | Action | `data` |
 | --- | --- | --- |
-| 60 | Target hardness | 8 bit, °dH |
+| 60 | Desired water hardness | 8 bit, °dH |
 | 65 | Start regeneration | empty |
 | 72 / 73 | Close / open leakage protection valve | empty |
-| 74 | Max. extraction time | 16 bit little endian, minutes |
-| 75 | Max. flow | 16 bit little endian, L/h |
-| 76 | Max. extraction quantity | 16 bit little endian, L |
+| 74 | Max. withdrawal time | 16 bit little endian, minutes |
+| 75 | Max. water flow | 16 bit little endian, L/h |
+| 76 | Max. withdrawal quantity | 16 bit little endian, L |
 | 77 | Holiday mode (settings byte, register 792 chars 38–40) | Start: `3` mode 1, `5` mode 2, `9` shut off; the app sends `2` / `4` / `8` when only the variant is changed (not tested) |
-| 94 | Salt stock | 16 bit little endian, grams |
+| 94 | Salt supply | 16 bit little endian, grams; see *Refilling salt* |
 | 171 | Sleep mode | first the hours, then an empty write starts it |
 
 Leaving holiday mode "shut off" or a running sleep mode needs index 73 first.
 Sending 73 in other cases can reopen a valve the leakage protection closed after
 an alarm.
+
+### Refilling salt
+
+The JU-Control app has no own command for a refill; it writes the new supply to
+index 94 (`js/knm_config.js`, `salz_nachfuellen` and `nachfuellen_bestaetigen`;
+choices in `html/geraeteansicht/i-soft.html`):
+
+- The current supply is the first 16 bit of register 94 in grams, taken in whole
+  kg rounded down (`parseInt`).
+- The refilled amount is 5 to 50 kg in steps of 5 kg, or 25 kg from its own
+  button.
+- The container holds 50 kg, on the i-soft K family (`dt` 0x42, 0x43, 0x50,
+  0x51, 0x54, 0x67 in `js/deviceList.js`) 25 kg. Above 45 kg (20 kg) the app only
+  says "Salzbehälter voll" and writes nothing.
+- If supply plus amount exceeds the container, the app offers the largest
+  amount, counted down from 45 kg (20 kg) in 5 kg steps, that still fits, and
+  writes it once confirmed.
+- Otherwise it writes `(supply + amount) × 1000` g as 16 bit little endian.
+
+The integration's `refill_salt` action does the same, but refuses an amount
+that does not fit instead of asking, and names the largest amount that fits.
+That is the app's offer, except for an almost empty 25 kg container, where the
+app offers 20 kg although 25 kg fit.
 
 ### Water scenes
 
@@ -186,11 +209,11 @@ delivered, including a `n:` prefix some registers carry.
 | 8 | 0–8 | Total water, L (i-soft safe) |
 | 9 | 0–8 | Soft water, L (i-soft safe); total water, L (SOFTwell P) |
 | 93 | 6–8 | Backup battery, %; all zeros if no battery is fitted |
-| 94 | 0–4 / 4–8 | Salt stock, g / salt range, days |
-| 790 | 18–20 / 34–38 / 54–56 | Target hardness / flow, L/h / raw water hardness |
+| 94 | 0–4 / 4–8 | Salt supply, g / salt range, days |
+| 790 | 18–20 / 34–38 / 54–56 | Desired water hardness / flow, L/h / raw water hardness |
 | 791 | 2–4 / 62–66 | Regeneration running (low nibble) / regeneration count |
 | 792 | 2–4 | Status bits: `0x80` leakage protection closed, `0x01` holiday mode running |
-| 792 | 20–22 / 26–30 / 30–34 / 34–38 | Sleep mode hours / max. flow / max. quantity / max. time |
+| 792 | 20–22 / 26–30 / 30–34 / 34–38 | Sleep mode hours / max. water flow / max. withdrawal quantity / max. withdrawal time |
 | 792 | 38–40 | Settings bits: `0x02` / `0x04` / `0x08` holiday variant mode 1 / mode 2 / shut off, `0x20` / `0x40` small leakage message / automatic, `0x80` leakage protection disabled |
 
 The holiday variant stays set in the settings byte after a holiday mode ended

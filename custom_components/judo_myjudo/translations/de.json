@@ -69,6 +69,21 @@
     },
     "sodium_limit": {
       "message": "Diese Härte ergäbe {sodium} mg/L Natrium (Grenzwert {limit} mg/L). Mindestens {minimum} °dH wählen."
+    },
+    "invalid_device": {
+      "message": "Das gewählte Gerät gehört nicht zu JUDO myjudo."
+    },
+    "entry_not_loaded": {
+      "message": "JUDO myjudo ist für das gewählte Gerät nicht geladen."
+    },
+    "salt_stock_unknown": {
+      "message": "Das Gerät meldet keinen Salzvorrat."
+    },
+    "salt_container_full": {
+      "message": "Salzbehälter voll: Er enthält schon {stock} kg."
+    },
+    "salt_refill_too_much": {
+      "message": "Der Salzbehälter fasst {capacity} kg. Bei {stock} kg Vorrat passen höchstens {amount} kg hinein."
     }
   },
   "entity": {
@@ -93,10 +108,10 @@
         "name": "Salzvorrat"
       },
       "sleep_mode": {
-        "name": "Sleepmode"
+        "name": "Sleepmodus"
       },
       "max_flow": {
-        "name": "Max. Durchfluss"
+        "name": "Max. Wasserdurchfluss"
       },
       "extraction_quantity": {
         "name": "Max. Entnahmemenge"
@@ -105,28 +120,28 @@
         "name": "Max. Entnahmedauer"
       },
       "shower_hardness": {
-        "name": "Härte Duschen"
+        "name": "Wasserszenenhärte (Duschen)"
       },
       "shower_duration": {
-        "name": "Dauer Duschen"
+        "name": "Wasserszenendauer (Duschen)"
       },
       "watering_hardness": {
-        "name": "Härte Gartenbewässerung"
+        "name": "Wasserszenenhärte (Gartenbewässerung)"
       },
       "watering_duration": {
-        "name": "Dauer Gartenbewässerung"
+        "name": "Wasserszenendauer (Gartenbewässerung)"
       },
       "heater_filling_hardness": {
-        "name": "Härte Heizungsbefüllung"
+        "name": "Wasserszenenhärte (Heizungsbefüllung)"
       },
       "heater_filling_duration": {
-        "name": "Dauer Heizungsbefüllung"
+        "name": "Wasserszenendauer (Heizungsbefüllung)"
       },
       "washing_hardness": {
-        "name": "Härte Waschen"
+        "name": "Wasserszenenhärte (Waschen)"
       },
       "washing_duration": {
-        "name": "Dauer Waschen"
+        "name": "Wasserszenendauer (Waschen)"
       }
     },
     "select": {
@@ -134,7 +149,7 @@
         "name": "Urlaubsmodus",
         "state": {
           "off": "Aus",
-          "lock": "Absperren",
+          "lock": "Wasser absperren",
           "mode_1": "Urlaubsmodus 1",
           "mode_2": "Urlaubsmodus 2"
         }
@@ -152,16 +167,16 @@
     },
     "sensor": {
       "total_water": {
-        "name": "Gesamtwasser"
+        "name": "Gesamtwassermenge"
       },
       "soft_water": {
-        "name": "Weichwasser"
+        "name": "Weichwassermenge"
       },
       "hard_water": {
-        "name": "Hartwasser"
+        "name": "Hartwassermenge"
       },
       "water_flow": {
-        "name": "Durchfluss"
+        "name": "Wasserdurchfluss"
       },
       "input_hardness": {
         "name": "Rohwasserhärte"
@@ -173,7 +188,7 @@
         "name": "Nächste Wartung"
       },
       "regeneration_count": {
-        "name": "Regenerationen"
+        "name": "Regenerationsanzahl"
       },
       "battery": {
         "name": "Batterie"
@@ -184,9 +199,9 @@
           "w_20": "Leckageschutz geschlossen",
           "w_21": "Leckageschutz geschlossen: max. Entnahmemenge überschritten",
           "w_22": "Leckageschutz geschlossen: max. Entnahmedauer überschritten",
-          "w_23": "Leckageschutz geschlossen: max. Durchfluss überschritten",
+          "w_23": "Leckageschutz geschlossen: max. Wasserdurchfluss überschritten",
           "w_24": "Leckagesensor meldet Leckage",
-          "w_26": "Leckageschutz im Sleepmode",
+          "w_26": "Leckageschutz im Sleepmodus",
           "w_27": "Wartung fällig",
           "w_28": "Salzvorrat prüfen",
           "w_29": "Salzmangel",
@@ -200,7 +215,7 @@
           "w_46": "Leckageschutz im Sonderregelungsmodus",
           "w_51": "Leckageschutz: max. Entnahmemenge überschritten",
           "w_52": "Leckageschutz: max. Entnahmedauer überschritten",
-          "w_53": "Leckageschutz: max. Durchfluss überschritten",
+          "w_53": "Leckageschutz: max. Wasserdurchfluss überschritten",
           "w_61": "Füllventil geschlossen: max. Füllzeit überschritten",
           "w_62": "Füllventil geschlossen: max. Füllmenge überschritten",
           "w_63": "Füllventil geschlossen: max. Füllzyklen überschritten",
@@ -209,15 +224,15 @@
           "w_66": "Störung: Grundstellung",
           "w_67": "Störung: Tastatur defekt",
           "w_68": "Störung: Ventil undicht",
-          "w_69": "Leckageschutz im Sleepmode",
+          "w_69": "Leckageschutz im Sleepmodus",
           "w_70": "Leckageschutz geschlossen: Bodensensor meldet Leckage",
           "w_71": "Lernmodus: geschlossen, max. Entnahmemenge überschritten",
-          "w_72": "Lernmodus: geschlossen, max. Durchfluss überschritten",
+          "w_72": "Lernmodus: geschlossen, max. Wasserdurchfluss überschritten",
           "w_73": "Lernmodus: geschlossen, max. Entnahmedauer überschritten",
           "w_74": "Störung: Kugelventil defekt",
           "w_151": "Leckagealarm: max. Entnahmemenge überschritten",
           "w_152": "Leckagealarm: max. Entnahmedauer überschritten",
-          "w_153": "Leckagealarm: max. Durchfluss überschritten",
+          "w_153": "Leckagealarm: max. Wasserdurchfluss überschritten",
           "w_251": "Urlaubsmodus: reduzierte Grenzwerte",
           "w_253": "Urlaubsmodus: Leckageschutz geschlossen",
           "e_1": "Fehler: Regenerationsantrieb",
@@ -229,27 +244,47 @@
           "e_7": "Fehler: Temperaturmessung",
           "e_8": "Fehler: Weichwasserzähler",
           "e_9": "Fehler: Rohwasserzähler",
-          "e_10": "Fehler: Rohhärte kleiner 2x Wunschhärte",
+          "e_10": "Fehler: Rohwasserhärte unter doppelter Wunschwasserhärte",
           "e_11": "Fehler: Füllstandssensor nicht erkannt",
           "e_12": "Fehler: oberer Füllstandssensor dauernd nass",
           "e_13": "Fehler: Füllstandssensoren (Doppelfehler)",
           "e_14": "Fehler: RS-485-Verbindung",
           "other": "Sonstige Meldung"
+        },
+        "state_attributes": {
+          "msg_type": {
+            "name": "Meldungsart",
+            "state": {
+              "w": "Warnung",
+              "e": "Fehler"
+            }
+          },
+          "code": {
+            "name": "Meldungscode"
+          },
+          "message_id": {
+            "name": "Meldungs-ID"
+          }
         }
       },
       "last_message_time": {
-        "name": "Zeitpunkt letzte Meldung"
+        "name": "Zeitpunkt der letzten Meldung"
       },
       "last_update": {
         "name": "Letzte Geräteaktualisierung"
       },
       "last_regeneration": {
-        "name": "Letzte Regeneration"
+        "name": "Letzte Regeneration",
+        "state_attributes": {
+          "regeneration_count": {
+            "name": "Regenerationsanzahl"
+          }
+        }
       }
     },
     "valve": {
       "valve": {
-        "name": "Wasserzufuhr"
+        "name": "Leckageschutz"
       }
     }
   },
@@ -259,6 +294,22 @@
         "auto": "Automatisch",
         "i_soft_safe": "i-soft safe / safe+",
         "softwell_p": "SOFTwell P"
+      }
+    }
+  },
+  "services": {
+    "refill_salt": {
+      "name": "Salz nachfüllen",
+      "description": "Addiert die nachgefüllte Salzmenge zum Salzvorrat, wie es die JU-Control-App macht.",
+      "fields": {
+        "device_id": {
+          "name": "Gerät",
+          "description": "Die Enthärtungsanlage, in die das Salz gefüllt wurde."
+        },
+        "amount": {
+          "name": "Menge",
+          "description": "Nachgefüllte Salzmenge in kg, in 5-kg-Schritten wie in der JU-Control-App."
+        }
       }
     }
   }

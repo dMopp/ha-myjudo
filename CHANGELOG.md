@@ -1,5 +1,48 @@
 # Changelog
 
+All notable changes to this integration. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
+[Semantic Versioning](https://semver.org/). Each version's section is also its
+release note.
+
+## [0.6.0] - 2026-12-11
+
+### Added
+- **Refill salt** action (`judo_myjudo.refill_salt`): enter the amount filled into the salt container and the integration adds it to the salt supply, calculated the way the JU-Control app does it: the current supply in whole kg (rounded down) plus 5 to 50 kg in steps of 5 kg. The container holds 50 kg, on an i-soft K or i-soft K SAFE+ 25 kg. Like in the app, a full container (more than 45 kg, i-soft K 20 kg) is refused, and an amount that does not fit is refused with the largest amount that would. See the README for an example. Tested on an i-soft
+- The attributes of *Last message* (message type, message code, message ID) and *Last regeneration* (regeneration count) have translated names, and the message type shows as *Warning* or *Error*. Before, the details dialog showed them in English ("Msg type") in every language. Tested on an i-soft
+
+### Changed
+- **Names follow the JU-Control app.** Names, messages, errors and dialogs use the app's terms in German and English; where the app has no name of its own (e.g. *Weichwassermenge*), it is formed from them. Only the names shown change: entity IDs, statistics and names you set yourself stay as they are.
+
+  | Entity or state | English before → now | German before → now |
+  | --- | --- | --- |
+  | Target hardness | → *Desired water hardness* | *Wunschwasserhärte* (unchanged) |
+  | Salt stock | → *Salt supply* | *Salzvorrat* (unchanged) |
+  | Sleep mode | (unchanged) | *Sleepmode* → *Sleepmodus* |
+  | Max. flow | → *Max. water flow* | *Max. Durchfluss* → *Max. Wasserdurchfluss* |
+  | Max. extraction quantity / time | → *Max. withdrawal quantity / time* | *Max. Entnahmemenge / -dauer* (unchanged) |
+  | Shower hardness, Shower duration, … | → *Water scene hardness (shower)*, *Water scene duration (shower)*, … | *Härte Duschen*, *Dauer Duschen*, … → *Wasserszenenhärte (Duschen)*, *Wasserszenendauer (Duschen)*, … |
+  | Total / soft / hard water | (unchanged) | *Gesamtwasser*, *Weichwasser*, *Hartwasser* → *Gesamtwassermenge*, *Weichwassermenge*, *Hartwassermenge* |
+  | Water flow | (unchanged) | *Durchfluss* → *Wasserdurchfluss* |
+  | Regenerations | → *Regeneration count* | *Regenerationen* → *Regenerationsanzahl* |
+  | Last message time | (unchanged) | *Zeitpunkt letzte Meldung* → *Zeitpunkt der letzten Meldung* |
+  | Water supply (valve) | → *Leakage protection* | *Wasserzufuhr* → *Leckageschutz* |
+  | Holiday mode: shut off | → *Shut off water* | *Absperren* → *Wasser absperren* |
+  | Water scene: normal operation, garden watering, heating filling | → *Normal mode*, *Garden irrigation*, *Heating system filling* | (unchanged) |
+  | Message: salt shortage | → *Low salt* | (unchanged) |
+  | Message: leakage protection in sleep mode | (unchanged) | *… im Sleepmode* → *… im Sleepmodus* |
+  | Messages about limits of the leakage protection | *max. quantity / duration / flow* → *max. withdrawal quantity / withdrawal time / water flow* | *max. Durchfluss* → *max. Wasserdurchfluss* |
+  | Message e_10 | *raw hardness below twice the target* → *raw water hardness below twice the desired water hardness* | *Rohhärte kleiner 2x Wunschhärte* → *Rohwasserhärte unter doppelter Wunschwasserhärte* |
+
+- Release notes are taken from this changelog instead of a list of pull request titles
+- Dependabot keeps the GitHub Actions and ruff up to date, weekly and only once a release is a week old. Updated now: actions/setup-python 7.1.0, ruff 0.17.7
+
+### Fixed
+- *Last message* failed with "provides state value 'unknown_…', which is not in the list of options" when the device reported a message code the integration has no text for (since 0.2.0). Such a message now shows as *Other message*, with its type and code in the attributes
+
+### Security
+- All GitHub Actions are pinned to a commit instead of a tag or branch, and workflows that only read the repository no longer keep the access token after checkout. `zizmor` finds nothing in the workflows. The integration itself still has no third-party dependencies
+
 ## [0.5.1] - 2026-12-11
 
 ### Fixed
@@ -87,3 +130,42 @@ Brought in line with Home Assistant's official integration rules (core `AGENTS.m
 - Potential `TypeError` when accessing `JudoMessage.type` (now `msg_type`)
 - Potential `KeyError` when serial is not present in coordinator data
 - Timezone comparison errors when parsing datetime strings with mixed timezone awareness
+
+## [0.1.3] - 2026-10-28
+
+### Changed
+- The model can already be chosen when adding the integration
+
+## [0.1.2] - 2026-10-28
+
+### Changed
+- Model selection instead of the SOFTwell P checkbox
+- The battery sensor is only created when a backup battery is fitted
+
+## [0.1.1] - 2026-10-28
+
+### Changed
+- Log in with the user name instead of the e-mail address
+- JUDO logo as icon
+
+## [0.1.0] - 2026-10-28
+
+### Added
+- First version: sensors, settings, valve, holiday mode and regeneration of JUDO water softeners through the myjudo.eu cloud
+
+[0.6.0]: https://github.com/dMopp/ha-myjudo/compare/v0.5.1...v0.6.0
+[0.5.1]: https://github.com/dMopp/ha-myjudo/compare/v0.5.0...v0.5.1
+[0.5.0]: https://github.com/dMopp/ha-myjudo/compare/v0.4.1...v0.5.0
+[0.4.1]: https://github.com/dMopp/ha-myjudo/compare/v0.4.0...v0.4.1
+[0.4.0]: https://github.com/dMopp/ha-myjudo/compare/v0.3.4...v0.4.0
+[0.3.4]: https://github.com/dMopp/ha-myjudo/compare/v0.3.3...v0.3.4
+[0.3.3]: https://github.com/dMopp/ha-myjudo/compare/v0.3.2...v0.3.3
+[0.3.2]: https://github.com/dMopp/ha-myjudo/compare/v0.3.1...v0.3.2
+[0.3.1]: https://github.com/dMopp/ha-myjudo/compare/v0.3.0...v0.3.1
+[0.3.0]: https://github.com/dMopp/ha-myjudo/compare/v0.2.1...v0.3.0
+[0.2.1]: https://github.com/dMopp/ha-myjudo/compare/v0.2.0...v0.2.1
+[0.2.0]: https://github.com/dMopp/ha-myjudo/compare/v0.1.3...v0.2.0
+[0.1.3]: https://github.com/dMopp/ha-myjudo/compare/v0.1.2...v0.1.3
+[0.1.2]: https://github.com/dMopp/ha-myjudo/compare/v0.1.1...v0.1.2
+[0.1.1]: https://github.com/dMopp/ha-myjudo/compare/v0.1.0...v0.1.1
+[0.1.0]: https://github.com/dMopp/ha-myjudo/releases/tag/v0.1.0
