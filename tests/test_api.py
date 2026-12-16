@@ -27,7 +27,7 @@ from custom_components.judo_myjudo.api import (
     water_scene_command,
 )
 
-from .conftest import SERIAL
+from .conftest import LOGIN_REJECTED, SERIAL
 
 
 def _registers(device_data, status: int, settings: int) -> dict[str, str]:
@@ -140,7 +140,7 @@ async def test_relogin_on_expired_token(hass, aioclient_mock, device_data):
     )
     aioclient_mock.get(
         f"{BASE_URL}?command=get+device+data&token=OLD",
-        json={"status": "error", "data": "login failed"},
+        json=LOGIN_REJECTED,
     )
     aioclient_mock.get(
         f"{BASE_URL}?command=get+device+data&token=NEW", json=device_data
@@ -167,9 +167,7 @@ async def test_login_like_ju_control(hass, aioclient_mock):
 
 
 async def test_login_rejected(hass, aioclient_mock):
-    aioclient_mock.get(
-        f"{BASE_URL}?command=login", json={"status": "error", "data": "login failed"}
-    )
+    aioclient_mock.get(f"{BASE_URL}?command=login", json=LOGIN_REJECTED)
     client = JudoClient(async_get_clientsession(hass), "judouser", "wrong")
     with pytest.raises(JudoAuthError):
         await client.login()

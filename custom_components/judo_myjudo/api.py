@@ -9,6 +9,9 @@ were taken from the community project "getjudo" by ShapeLabs
 (https://github.com/www-ShapeLabs-de/Judo-i-soft-save-plus-to-mqtt-bridge),
 checked against the decoder of the JU-Control web app and verified against a
 live i-soft safe device.
+
+The client lives in the integration instead of a library on PyPI, unlike Home
+Assistant core asks for: this integration is its only user.
 """
 
 from __future__ import annotations
@@ -204,17 +207,15 @@ def _le(registers: dict[str, str], index: int, start: int, end: int) -> int | No
         return None
 
 
-def _parse_local(value: str | None, fmt: str) -> datetime | None:
+def _parse_local(value: str | None) -> datetime | None:
+    """Parse a time of the cloud, which is given in JUDO's local time."""
     if not value:
         return None
     try:
-        # fmt may carry %z; naive results get JUDO_TZ below
-        dt = datetime.strptime(value, fmt)  # noqa: DTZ007
-        if dt.tzinfo is not None:
-            return dt
-        return dt.replace(tzinfo=JUDO_TZ)
+        dt = datetime.strptime(value, "%Y-%m-%d %H:%M:%S")  # noqa: DTZ007
     except ValueError:
         return None
+    return dt.replace(tzinfo=JUDO_TZ)
 
 
 def is_softwell_p(registers: dict[str, str]) -> bool:
@@ -474,7 +475,7 @@ class JudoClient:
                 online=entry.get("status") == "online",
                 sw_version=sub.get("sv"),
                 hw_version=sub.get("hv"),
-                last_update=_parse_local(raw.get("lu"), "%Y-%m-%d %H:%M:%S"),
+                last_update=_parse_local(raw.get("lu")),
                 registers=registers,
                 values=values,
                 scene_settings={
@@ -498,7 +499,7 @@ class JudoClient:
                 id=int(entry.get("id", 0)),
                 msg_type=str(entry.get("type", "")),
                 code=str(entry.get("error", "")),
-                timestamp=_parse_local(ts.split(".")[0], "%Y-%m-%d %H:%M:%S"),
+                timestamp=_parse_local(ts.split(".")[0]),
             )
         return latest
 

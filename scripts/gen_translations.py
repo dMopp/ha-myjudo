@@ -132,6 +132,32 @@ MESSAGES = {
     "other": ("Other message", "Sonstige Meldung"),
 }
 
+WATER_SCENE_NAMES = {
+    "normal": ("Normal mode", "Normalbetrieb"),
+    "shower": ("Shower", "Duschen"),
+    "watering": ("Garden irrigation", "Gartenbewässerung"),
+    "heater_filling": ("Heating system filling", "Heizungsbefüllung"),
+    "washing": ("Washing", "Waschen"),
+}
+
+
+def _scene_numbers() -> dict[str, tuple[str, str]]:
+    """Number names for hardness and duration of every water scene."""
+    names = {}
+    for scene, (en, de) in WATER_SCENE_NAMES.items():
+        if scene == "normal":
+            continue
+        names[f"{scene}_hardness"] = (
+            f"Water scene hardness ({en.lower()})",
+            f"Wasserszenenhärte ({de})",
+        )
+        names[f"{scene}_duration"] = (
+            f"Water scene duration ({en.lower()})",
+            f"Wasserszenendauer ({de})",
+        )
+    return names
+
+
 # Names use the terms of the JU-Control app (js/lang.js of the web app). Where
 # the app has no name of its own, it is formed from these terms. English is
 # the app's own where that is clear.
@@ -148,38 +174,7 @@ ENTITIES = {
         "max_flow": ("Max. water flow", "Max. Wasserdurchfluss"),
         "extraction_quantity": ("Max. withdrawal quantity", "Max. Entnahmemenge"),
         "extraction_time": ("Max. withdrawal time", "Max. Entnahmedauer"),
-        "shower_hardness": (
-            "Water scene hardness (shower)",
-            "Wasserszenenhärte (Duschen)",
-        ),
-        "shower_duration": (
-            "Water scene duration (shower)",
-            "Wasserszenendauer (Duschen)",
-        ),
-        "watering_hardness": (
-            "Water scene hardness (garden irrigation)",
-            "Wasserszenenhärte (Gartenbewässerung)",
-        ),
-        "watering_duration": (
-            "Water scene duration (garden irrigation)",
-            "Wasserszenendauer (Gartenbewässerung)",
-        ),
-        "heater_filling_hardness": (
-            "Water scene hardness (heating system filling)",
-            "Wasserszenenhärte (Heizungsbefüllung)",
-        ),
-        "heater_filling_duration": (
-            "Water scene duration (heating system filling)",
-            "Wasserszenendauer (Heizungsbefüllung)",
-        ),
-        "washing_hardness": (
-            "Water scene hardness (washing)",
-            "Wasserszenenhärte (Waschen)",
-        ),
-        "washing_duration": (
-            "Water scene duration (washing)",
-            "Wasserszenendauer (Waschen)",
-        ),
+        **_scene_numbers(),
     },
     "select": {
         "holiday_mode": ("Holiday mode", "Urlaubsmodus"),
@@ -212,13 +207,7 @@ STATES = {
         "mode_1": ("Holiday mode 1", "Urlaubsmodus 1"),
         "mode_2": ("Holiday mode 2", "Urlaubsmodus 2"),
     },
-    ("select", "water_scene"): {
-        "normal": ("Normal mode", "Normalbetrieb"),
-        "shower": ("Shower", "Duschen"),
-        "watering": ("Garden irrigation", "Gartenbewässerung"),
-        "heater_filling": ("Heating system filling", "Heizungsbefüllung"),
-        "washing": ("Washing", "Waschen"),
-    },
+    ("select", "water_scene"): WATER_SCENE_NAMES,
 }
 
 # State attributes: name, and the names of their values where they have any

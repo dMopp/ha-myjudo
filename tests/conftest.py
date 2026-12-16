@@ -40,6 +40,7 @@ def error_messages() -> dict[str, Any]:
 
 
 LOGIN_OK: dict[str, Any] = {"json": {"status": "ok", "token": "TOKEN"}}
+LOGIN_REJECTED: dict[str, str] = {"status": "error", "data": "login failed"}
 
 
 def mock_cloud(
@@ -82,13 +83,18 @@ def config_entry() -> MockConfigEntry:
     )
 
 
+async def async_setup(hass: HomeAssistant, entry: MockConfigEntry) -> None:
+    """Add a config entry and set it up."""
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+
 @pytest.fixture
 async def setup_integration(
     hass: HomeAssistant, config_entry: MockConfigEntry, mock_api
 ) -> MockConfigEntry:
-    config_entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(config_entry.entry_id)
-    await hass.async_block_till_done()
+    await async_setup(hass, config_entry)
     return config_entry
 
 

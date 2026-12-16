@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -38,6 +40,14 @@ class JudoEntity(CoordinatorEntity[JudoCoordinator]):
     def device(self) -> JudoDevice:
         """Only valid while the entity is available."""
         return self.coordinator.data[self.serial]
+
+    @property
+    def _value(self) -> Any:
+        """Parsed value this entity reads."""
+        return self.device.values.get(self.value_key)
+
+    def _set_optimistic(self, value: object) -> None:
+        self.coordinator.set_optimistic(self.serial, self.value_key, value)
 
     @property
     def available(self) -> bool:

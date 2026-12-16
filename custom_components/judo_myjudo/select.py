@@ -59,7 +59,7 @@ class JudoHolidaySelect(JudoEntity, SelectEntity):
 
     @property
     def current_option(self) -> str | None:
-        return self.device.values.get(self.value_key)
+        return self._value
 
     async def async_select_option(self, option: str) -> None:
         if option == HOLIDAY_OFF and self.current_option == HOLIDAY_LOCK:
@@ -69,7 +69,7 @@ class JudoHolidaySelect(JudoEntity, SelectEntity):
         await self.coordinator.async_write(
             self.serial, CMD_HOLIDAY_MODE, str(HOLIDAY_TO_RAW[option])
         )
-        self.coordinator.set_optimistic(self.serial, self.value_key, option)
+        self._set_optimistic(option)
 
 
 class JudoWaterSceneSelect(JudoEntity, SelectEntity):
