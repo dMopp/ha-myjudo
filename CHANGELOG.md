@@ -5,7 +5,7 @@ All notable changes to this integration. The format follows
 [Semantic Versioning](https://semver.org/). Each version's section is also its
 release note.
 
-## [Unreleased]
+## [0.6.1] - 2026-12-16
 
 ### Fixed
 - The minimum Home Assistant version is now 2026.3. The integration needs Python 3.14 and never loaded on older versions.
