@@ -41,6 +41,7 @@ from .api import (
 from .const import (
     CONF_SODIUM_INPUT,
     CONF_SODIUM_LIMIT,
+    DEFAULT_SODIUM_INPUT,
     DEFAULT_SODIUM_LIMIT,
     DOMAIN,
     SODIUM_PER_DH,
@@ -102,7 +103,7 @@ async def _write_hardness(
 ) -> None:
     target = int(value)
     options = coordinator.config_entry.options
-    sodium_input = options.get(CONF_SODIUM_INPUT, 0)
+    sodium_input = options.get(CONF_SODIUM_INPUT, DEFAULT_SODIUM_INPUT)
     input_hardness = coordinator.data[serial].values.get("input_hardness")
     if sodium_input and input_hardness:
         limit = options.get(CONF_SODIUM_LIMIT, DEFAULT_SODIUM_LIMIT)
@@ -255,7 +256,7 @@ class JudoNumber(JudoEntity, NumberEntity):
 
     @property
     def native_value(self) -> float | None:
-        return self.device.values.get(self.value_key)
+        return self._value
 
     @property
     def native_max_value(self) -> float:
@@ -271,6 +272,4 @@ class JudoNumber(JudoEntity, NumberEntity):
     async def async_set_native_value(self, value: float) -> None:
         await self.entity_description.write(self.coordinator, self.serial, value)
         # Polled values are ints for whole numbers; keep the optimistic one alike.
-        self.coordinator.set_optimistic(
-            self.serial, self.value_key, int(value) if value.is_integer() else value
-        )
+        self._set_optimistic(int(value) if value.is_integer() else value)

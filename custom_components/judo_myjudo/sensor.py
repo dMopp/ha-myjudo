@@ -34,13 +34,8 @@ from .entity import JudoEntity, has_value
 PARALLEL_UPDATES = 0
 
 
-@dataclass(frozen=True, kw_only=True)
-class JudoSensorDescription(SensorEntityDescription):
-    """Sensor reading one parsed value."""
-
-
-def _water(key: str) -> JudoSensorDescription:
-    return JudoSensorDescription(
+def _water(key: str) -> SensorEntityDescription:
+    return SensorEntityDescription(
         key=key,
         device_class=SensorDeviceClass.WATER,
         state_class=SensorStateClass.TOTAL_INCREASING,
@@ -50,39 +45,57 @@ def _water(key: str) -> JudoSensorDescription:
     )
 
 
-SENSORS: tuple[JudoSensorDescription, ...] = (
+SENSORS: tuple[SensorEntityDescription, ...] = (
     _water("total_water"),
     _water("soft_water"),
     _water("hard_water"),
-    JudoSensorDescription(
+    SensorEntityDescription(
         key="water_flow",
         device_class=SensorDeviceClass.VOLUME_FLOW_RATE,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfVolumeFlowRate.LITERS_PER_HOUR,
     ),
-    JudoSensorDescription(
+    SensorEntityDescription(
         key="input_hardness", native_unit_of_measurement=UNIT_HARDNESS
     ),
-    JudoSensorDescription(
+    SensorEntityDescription(
         key="salt_range",
         device_class=SensorDeviceClass.DURATION,
         native_unit_of_measurement=UnitOfTime.DAYS,
     ),
-    JudoSensorDescription(
+    SensorEntityDescription(
         key="next_service",
         device_class=SensorDeviceClass.DURATION,
         native_unit_of_measurement=UnitOfTime.DAYS,
     ),
-    JudoSensorDescription(
+    SensorEntityDescription(
         key="regeneration_count", state_class=SensorStateClass.TOTAL_INCREASING
     ),
-    JudoSensorDescription(
+    SensorEntityDescription(
         key="battery",
         device_class=SensorDeviceClass.BATTERY,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=PERCENTAGE,
         entity_category=EntityCategory.DIAGNOSTIC,
     ),
+)
+
+
+@dataclass(frozen=True, kw_only=True)
+class JudoTimestampDescription(SensorEntityDescription):
+    """Timestamp taken from the device data."""
+
+    value_fn: Callable[[JudoDevice], datetime | None]
+    device_class: SensorDeviceClass = SensorDeviceClass.TIMESTAMP
+    entity_category: EntityCategory = EntityCategory.DIAGNOSTIC
+
+
+TIMESTAMPS: tuple[JudoTimestampDescription, ...] = (
+    JudoTimestampDescription(
+        key="last_message_time",
+        value_fn=lambda d: d.message.timestamp if d.message else None,
+    ),
+    JudoTimestampDescription(key="last_update", value_fn=lambda d: d.last_update),
 )
 
 
@@ -102,18 +115,8 @@ async def async_setup_entry(
             if has_value(coordinator, serial, desc.key)
         )
         entities.append(JudoMessageSensor(coordinator, serial, "last_message"))
-        entities.append(
-            JudoTimestampSensor(
-                coordinator,
-                serial,
-                "last_message_time",
-                lambda d: d.message and d.message.timestamp,
-            )
-        )
-        entities.append(
-            JudoTimestampSensor(
-                coordinator, serial, "last_update", lambda d: d.last_update
-            )
+        entities.extend(
+            JudoTimestampSensor(coordinator, serial, desc) for desc in TIMESTAMPS
         )
         if has_value(coordinator, serial, "regeneration_count"):
             entities.append(
@@ -125,13 +128,13 @@ async def async_setup_entry(
 class JudoSensor(JudoEntity, SensorEntity):
     """Plain value sensor."""
 
-    entity_description: JudoSensorDescription
+    entity_description: SensorEntityDescription
 
     def __init__(
         self,
         coordinator: JudoCoordinator,
         serial: str,
-        description: JudoSensorDescription,
+        description: SensorEntityDescription,
     ) -> None:
         super().__init__(coordinator, serial, description.key)
         self.entity_description = description
@@ -139,7 +142,7 @@ class JudoSensor(JudoEntity, SensorEntity):
 
     @property
     def native_value(self) -> Any:
-        return self.device.values.get(self.value_key)
+        return self._value
 
 
 @dataclass
@@ -167,7 +170,7 @@ class JudoHardWaterSensor(JudoSensor, RestoreSensor):
         self,
         coordinator: JudoCoordinator,
         serial: str,
-        description: JudoSensorDescription,
+        description: SensorEntityDescription,
     ) -> None:
         super().__init__(coordinator, serial, description)
         self._last_hard: int | None = None
@@ -227,22 +230,20 @@ class JudoHardWaterSensor(JudoSensor, RestoreSensor):
 class JudoTimestampSensor(JudoEntity, SensorEntity):
     """Timestamp taken from the device data."""
 
-    _attr_device_class = SensorDeviceClass.TIMESTAMP
-    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    entity_description: JudoTimestampDescription
 
     def __init__(
         self,
         coordinator: JudoCoordinator,
         serial: str,
-        key: str,
-        getter: Callable[[JudoDevice], datetime | None],
+        description: JudoTimestampDescription,
     ) -> None:
-        super().__init__(coordinator, serial, key)
-        self._getter = getter
+        super().__init__(coordinator, serial, description.key)
+        self.entity_description = description
 
     @property
     def native_value(self) -> datetime | None:
-        return self._getter(self.device) or None
+        return self.entity_description.value_fn(self.device)
 
 
 class JudoMessageSensor(JudoEntity, SensorEntity):

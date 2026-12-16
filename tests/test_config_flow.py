@@ -23,12 +23,12 @@ from custom_components.judo_myjudo.const import (
     SCAN_INTERVAL,
 )
 
-from .conftest import mock_cloud
+from .conftest import LOGIN_REJECTED, async_setup, mock_cloud
 
 USER_INPUT = {CONF_USERNAME: "JudoUser", CONF_PASSWORD: "secret"}
 LOGIN_ERRORS = [
     pytest.param(
-        {"json": {"status": "error", "data": "login failed"}},
+        {"json": LOGIN_REJECTED},
         "invalid_auth",
         id="invalid_auth",
     ),
@@ -202,9 +202,7 @@ async def test_migrate_softwell_option(hass, mock_api, old, model):
         data=USER_INPUT,
         options={CONF_SOFTWELL_P: old},
     )
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done()
+    await async_setup(hass, entry)
     assert entry.minor_version == 3
     assert entry.options == {CONF_MODEL: model}
 
@@ -220,9 +218,7 @@ async def test_migrate_drops_scan_interval(
         data=USER_INPUT,
         options={CONF_MODEL: MODEL_AUTO, CONF_SCAN_INTERVAL: 60},
     )
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done()
+    await async_setup(hass, entry)
     assert entry.minor_version == 3
     assert entry.options == {CONF_MODEL: MODEL_AUTO}
     assert entry.runtime_data.update_interval == SCAN_INTERVAL

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Awaitable, Mapping
 from datetime import datetime, timedelta
 import logging
 
@@ -134,29 +134,30 @@ class JudoCoordinator(DataUpdateCoordinator[dict[str, JudoDevice]]):
         extra: Mapping[str, str] | None = None,
     ) -> None:
         """Write a register and raise a user-facing error on failure."""
-        device = self._device(serial)
-        try:
-            await self.client.write(device, index, data, extra)
-        except JudoError as err:
-            _LOGGER.debug("Writing register %s failed: %s", index, err)
-            raise HomeAssistantError(
-                translation_domain=DOMAIN, translation_key=_error_key(err)
-            ) from err
+        device = self.device(serial)
+        await self._async_command(
+            self.client.write(device, index, data, extra), f"register {index}"
+        )
 
     async def async_set_scene_setting(
         self, serial: str, command: str, value: int
     ) -> None:
         """Store a water scene setting and raise a user-facing error on failure."""
-        device = self._device(serial)
+        device = self.device(serial)
+        await self._async_command(
+            self.client.set_scene_setting(device, command, value), command
+        )
+
+    async def _async_command(self, request: Awaitable[None], what: str) -> None:
         try:
-            await self.client.set_scene_setting(device, command, value)
+            await request
         except JudoError as err:
-            _LOGGER.debug("%s failed: %s", command, err)
+            _LOGGER.debug("Writing %s failed: %s", what, err)
             raise HomeAssistantError(
                 translation_domain=DOMAIN, translation_key=_error_key(err)
             ) from err
 
-    def _device(self, serial: str) -> JudoDevice:
+    def device(self, serial: str) -> JudoDevice:
         """Device of the last poll, or a user-facing error if it is gone."""
         device = self.data.get(serial) if self.data else None
         if device is None:

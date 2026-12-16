@@ -27,7 +27,7 @@ from custom_components.judo_myjudo.const import (
 )
 from custom_components.judo_myjudo.coordinator import AUTH_FAILED_SINCE, AUTH_GRACE
 
-from .conftest import LOGIN_OK, SERIAL, mock_cloud, writes
+from .conftest import LOGIN_OK, LOGIN_REJECTED, SERIAL, async_setup, mock_cloud, writes
 
 
 def entity_id(hass, platform: str, key: str) -> str:
@@ -89,9 +89,7 @@ def reauth_flows(hass) -> list:
 
 async def test_rejected_login_retries_first(hass, config_entry, aioclient_mock):
     """A rejected login (e.g. during JUDO maintenance) is retried, no prompt yet."""
-    aioclient_mock.get(
-        f"{BASE_URL}?command=login", json={"status": "error", "data": "login failed"}
-    )
+    aioclient_mock.get(f"{BASE_URL}?command=login", json=LOGIN_REJECTED)
     config_entry.add_to_hass(hass)
     await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
@@ -101,9 +99,7 @@ async def test_rejected_login_retries_first(hass, config_entry, aioclient_mock):
 
 
 async def test_rejected_login_asks_after_grace(hass, config_entry, aioclient_mock):
-    aioclient_mock.get(
-        f"{BASE_URL}?command=login", json={"status": "error", "data": "login failed"}
-    )
+    aioclient_mock.get(f"{BASE_URL}?command=login", json=LOGIN_REJECTED)
     hass.data[AUTH_FAILED_SINCE] = {
         config_entry.entry_id: dt_util.utcnow() - AUTH_GRACE - timedelta(minutes=1)
     }
@@ -136,9 +132,7 @@ async def test_rejected_login_while_running(hass, setup_integration, aioclient_m
     coordinator = setup_integration.runtime_data
     coordinator.client._token = None
     aioclient_mock.clear_requests()
-    aioclient_mock.get(
-        f"{BASE_URL}?command=login", json={"status": "error", "data": "login failed"}
-    )
+    aioclient_mock.get(f"{BASE_URL}?command=login", json=LOGIN_REJECTED)
     await coordinator.async_refresh()
     await hass.async_block_till_done()
     assert state(hass, "sensor", "total_water").state == "unavailable"
@@ -216,9 +210,7 @@ async def test_hard_water_restored_after_restart(
             )
         ],
     )
-    config_entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(config_entry.entry_id)
-    await hass.async_block_till_done()
+    await async_setup(hass, config_entry)
     assert state(hass, "sensor", "hard_water").entity_id == HARD_WATER
     assert float(state(hass, "sensor", "hard_water").state) == hard
 
@@ -240,9 +232,7 @@ async def test_hard_water_after_restart_then_drop(
             )
         ],
     )
-    config_entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(config_entry.entry_id)
-    await hass.async_block_till_done()
+    await async_setup(hass, config_entry)
     assert (
         await _poll_with_counters(
             hass, config_entry, aioclient_mock, device_data, 667249, 439494
@@ -298,9 +288,7 @@ async def test_target_hardness_without_water_scenes(
     """Devices without water scenes get the target hardness without an action."""
     del device_data["data"][0]["waterscene"]
     mock_cloud(aioclient_mock, device_data, error_messages)
-    config_entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(config_entry.entry_id)
-    await hass.async_block_till_done()
+    await async_setup(hass, config_entry)
     await hass.services.async_call(
         "number",
         "set_value",
@@ -456,14 +444,14 @@ async def test_update_error(hass, setup_integration, aioclient_mock, answer, key
         # expired token, the new login is answered with an error status
         pytest.param(
             {"status": 500},
-            {"json": {"status": "error", "data": "login failed"}},
+            {"json": LOGIN_REJECTED},
             "server_error",
             1,
             id="login_http_status",
         ),
         pytest.param(
-            {"json": {"status": "error", "data": "login failed"}},
-            {"json": {"status": "error", "data": "login failed"}},
+            {"json": LOGIN_REJECTED},
+            {"json": LOGIN_REJECTED},
             "login_rejected",
             1,
             id="login_rejected",
@@ -725,9 +713,7 @@ async def test_water_scene_unknown_to_integration(
     """A scene name the integration does not know keeps the select, as unknown."""
     device_data["data"][0]["waterscene"] = "holiday"
     mock_cloud(aioclient_mock, device_data, error_messages)
-    config_entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(config_entry.entry_id)
-    await hass.async_block_till_done()
+    await async_setup(hass, config_entry)
     assert hass.states.get(WATER_SCENE).state == "unknown"
 
 
@@ -741,9 +727,7 @@ async def test_no_water_scenes(
     """Devices whose cloud data has no water scenes get no select for them."""
     del device_data["data"][0]["waterscene"]
     mock_cloud(aioclient_mock, device_data, error_messages)
-    config_entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(config_entry.entry_id)
-    await hass.async_block_till_done()
+    await async_setup(hass, config_entry)
     assert hass.states.get(WATER_SCENE) is None
     assert not er.async_get(hass).async_get_entity_id(
         "number", DOMAIN, f"{SERIAL}_shower_hardness"

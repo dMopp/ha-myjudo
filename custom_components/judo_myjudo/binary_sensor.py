@@ -51,4 +51,4 @@ class JudoRegenerationSensor(JudoEntity, BinarySensorEntity):
 
     @property
     def is_on(self) -> bool | None:
-        return self.device.values.get(self.value_key)
+        return self._value

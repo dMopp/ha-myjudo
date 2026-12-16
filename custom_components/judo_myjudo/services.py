@@ -7,7 +7,7 @@ from enum import StrEnum
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import ATTR_DEVICE_ID
 from homeassistant.core import HomeAssistant, ServiceCall, callback
-from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv, device_registry as dr
 import voluptuous as vol
 
@@ -79,14 +79,8 @@ def _get_device(
             translation_domain=DOMAIN, translation_key="entry_not_loaded"
         )
     # A device shared with several accounts belongs to one entry per account
-    for entry in loaded:
-        if (data := entry.runtime_data.data.get(serial)) is not None:
-            return entry, data
-    raise HomeAssistantError(
-        translation_domain=DOMAIN,
-        translation_key="device_not_found",
-        translation_placeholders={"serial": serial},
-    )
+    entry = next((e for e in loaded if serial in e.runtime_data.data), loaded[0])
+    return entry, entry.runtime_data.device(serial)
 
 
 async def _async_refill_salt(call: ServiceCall) -> None:
