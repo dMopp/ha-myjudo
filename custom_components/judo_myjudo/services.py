@@ -43,7 +43,8 @@ REFILL_AMOUNTS = range(
 REFILL_SALT_SCHEMA = vol.Schema(
     {
         vol.Required(ATTR_DEVICE_ID): cv.string,
-        vol.Required(JudoServiceArgument.AMOUNT): vol.All(
+        # .value: voluptuous 0.15 (HA 2026.3) does not take enum members as keys
+        vol.Required(JudoServiceArgument.AMOUNT.value): vol.All(
             vol.Coerce(float), vol.In(REFILL_AMOUNTS)
         ),
     }
