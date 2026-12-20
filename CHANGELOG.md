@@ -5,6 +5,11 @@ All notable changes to this integration. The format follows
 [Semantic Versioning](https://semver.org/). Each version's section is also its
 release note.
 
+## [0.6.2] - 2026-12-20
+
+### Changed
+- Releases now include a ZIP of the integration, so HACS downloads a single file instead of the repository's files one by one.
+
 ## [0.6.1] - 2026-12-16
 
 ### Fixed
@@ -158,6 +163,8 @@ Brought in line with Home Assistant's official integration rules (core `AGENTS.m
 ### Added
 - First version: sensors, settings, valve, holiday mode and regeneration of JUDO water softeners through the myjudo.eu cloud
 
+[0.6.2]: https://github.com/dMopp/ha-myjudo/compare/v0.6.1...v0.6.2
+[0.6.1]: https://github.com/dMopp/ha-myjudo/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/dMopp/ha-myjudo/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/dMopp/ha-myjudo/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/dMopp/ha-myjudo/compare/v0.4.1...v0.5.0
