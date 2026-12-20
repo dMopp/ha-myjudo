@@ -5,6 +5,11 @@ All notable changes to this integration. The format follows
 [Semantic Versioning](https://semver.org/). Each version's section is also its
 release note.
 
+## [Unreleased]
+
+### Changed
+- Releases now include a ZIP of the integration, so HACS downloads a single file instead of the repository's files one by one.
+
 ## [0.6.1] - 2026-12-16
 
 ### Fixed

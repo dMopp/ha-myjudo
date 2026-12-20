@@ -102,12 +102,22 @@ jobs:
           git push origin main
           git push origin "v${NEW_VERSION}"
 
+      # hacs.json sets zip_release: HACS extracts the ZIP into
+      # custom_components/judo_myjudo, so its files go in the root. Built
+      # after the version commit, so the ZIP carries the new manifest version.
+      - name: Build the ZIP
+        working-directory: custom_components/judo_myjudo
+        run: zip -r -X "$RUNNER_TEMP/judo_myjudo.zip" .
+
+      # The ZIP is attached when the release is created, so no release is ever
+      # published without the file HACS asks for.
       - name: Create GitHub Release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NEW_VERSION: ${{ steps.version.outputs.new }}
         run: |
           gh release create "v${NEW_VERSION}" \
+            "$RUNNER_TEMP/judo_myjudo.zip" \
             --title "v${NEW_VERSION}" \
             --notes-file "$RUNNER_TEMP/notes.md" \
             --latest
