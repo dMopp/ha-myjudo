@@ -5,7 +5,7 @@ All notable changes to this integration. The format follows
 [Semantic Versioning](https://semver.org/). Each version's section is also its
 release note.
 
-## [0.6.4] - 2026-12-21
+## [Unreleased]
 
 ### Changed
 - Tests run on the oldest supported Home Assistant (2026.3) as well as the current one, with at least 95 % coverage.
