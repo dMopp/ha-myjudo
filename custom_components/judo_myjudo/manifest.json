@@ -1,6 +1,9 @@
 {
   "domain": "judo_myjudo",
   "name": "JUDO myjudo",
+  "categories": [
+    "water.water_treatment"
+  ],
   "codeowners": [
     "@dMopp"
   ],

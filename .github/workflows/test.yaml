@@ -36,6 +36,11 @@ jobs:
             python3 -m pip install --upgrade pip
             # Not requirements.txt: the test plugin pins its Home Assistant version
             python3 -m pip install -r requirements_test.txt
+            # Pin Home Assistant's own dependencies (e.g. habluetooth, used by its
+            # test fixtures) to the versions this Home Assistant release expects
+            ha=$(python3 -c "import importlib.metadata as m; print(m.version('homeassistant'))")
+            python3 -m pip install -r requirements_test.txt \
+              -c "https://raw.githubusercontent.com/home-assistant/core/${ha}/homeassistant/package_constraints.txt"
 
         - name: "Run tests"
           run: python3 -m pytest tests/ -v --tb=short

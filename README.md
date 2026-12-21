@@ -82,7 +82,16 @@ Copy `custom_components/judo_myjudo` into your `config/custom_components` folder
 | Sodium in raw water | 0 mg/L | If set, desired water hardness values that would push sodium over the limit are refused. Ask your water supplier. 0 disables the check. |
 | Sodium limit | 200 mg/L | Legal limit in Germany. |
 
-The JU-Control cloud is polled every 30 seconds. Following the Home Assistant integration rules this is not an option; for an extra update in between, call the *Update entity* action (`homeassistant.update_entity`) on one of the entities.
+## Update interval
+
+The JU-Control cloud is polled every 30 seconds. Following the Home Assistant integration rules, the interval is not an option of the integration: Home Assistant has its own built-in way to set any interval, and it works the same for every polling integration.
+
+To poll less often (or at times of your choice):
+
+1. *Settings → Devices & services → JUDO myjudo*, open the menu (⋮) of the entry, *System options*, and turn off *Enable polling for updates*.
+2. Create an automation with a *Time pattern* trigger, e.g. minutes `/5` for every 5 minutes, and the action *Update entity* (`homeassistant.update_entity`) on any one JUDO entity. One call refreshes all entities of the account.
+
+For an extra update in between, call the same action by hand or from any other automation.
 
 Daily or monthly consumption: create a *Utility meter* helper on the *Total water* sensor.
 

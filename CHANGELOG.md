@@ -5,6 +5,15 @@ All notable changes to this integration. The format follows
 [Semantic Versioning](https://semver.org/). Each version's section is also its
 release note.
 
+## [0.6.3] - 2026-12-21
+
+### Added
+- README: how to poll the cloud less often with Home Assistant's own polling switch and an automation (#20).
+- The manifest names its category (*Water → Water treatment*).
+
+### Changed
+- Internal clean-up: the hard water and last regeneration sensors share their tracking code; tests share one cloud client. The test workflow installs Home Assistant's own dependency versions, so new releases of its libraries no longer break the tests.
+
 ## [0.6.2] - 2026-12-20
 
 ### Changed
