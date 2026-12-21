@@ -145,6 +145,30 @@ class JudoSensor(JudoEntity, SensorEntity):
         return self._value
 
 
+class JudoTrackedSensor(JudoEntity, RestoreSensor):
+    """Sensor computed from one poll to the next, kept across restarts."""
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        await self._async_restore()
+        self._track_device()
+
+    async def _async_restore(self) -> None:
+        raise NotImplementedError
+
+    def _track(self, values: dict[str, Any]) -> None:
+        raise NotImplementedError
+
+    def _track_device(self) -> None:
+        if self.serial in self.coordinator.data:
+            self._track(self.device.values)
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        self._track_device()
+        super()._handle_coordinator_update()
+
+
 @dataclass
 class JudoHardWaterStoredData(SensorExtraStoredData):
     """Last hard water value plus the total water it was computed from."""
@@ -155,7 +179,7 @@ class JudoHardWaterStoredData(SensorExtraStoredData):
         return {**super().as_dict(), "total_water": self.total_water}
 
 
-class JudoHardWaterSensor(JudoSensor, RestoreSensor):
+class JudoHardWaterSensor(JudoTrackedSensor, JudoSensor):
     """Hard water that never drops between two polls, even across restarts.
 
     Hard water is total minus soft water, and the device does not always
@@ -176,8 +200,7 @@ class JudoHardWaterSensor(JudoSensor, RestoreSensor):
         self._last_hard: int | None = None
         self._last_total: int | None = None
 
-    async def async_added_to_hass(self) -> None:
-        await super().async_added_to_hass()
+    async def _async_restore(self) -> None:
         if (extra := await self.async_get_last_extra_data()) is not None:
             data = extra.as_dict()
             hard = data.get("native_value")
@@ -189,12 +212,8 @@ class JudoHardWaterSensor(JudoSensor, RestoreSensor):
             ):
                 self._last_hard = hard
                 self._last_total = total
-        self._track()
 
-    def _track(self) -> None:
-        if self.serial not in self.coordinator.data:
-            return
-        values = self.device.values
+    def _track(self, values: dict[str, Any]) -> None:
         hard = values.get("hard_water")
         total = values.get("total_water")
         if hard is None or total is None:
@@ -210,11 +229,6 @@ class JudoHardWaterSensor(JudoSensor, RestoreSensor):
         self._last_hard = hard
         self._last_total = total
         self._attr_native_value = hard
-
-    @callback
-    def _handle_coordinator_update(self) -> None:
-        self._track()
-        super()._handle_coordinator_update()
 
     @property
     def native_value(self) -> int | None:
@@ -269,7 +283,7 @@ class JudoMessageSensor(JudoEntity, SensorEntity):
         return {"msg_type": msg.msg_type, "code": msg.code, "message_id": msg.id}
 
 
-class JudoLastRegenerationSensor(JudoEntity, RestoreSensor):
+class JudoLastRegenerationSensor(JudoTrackedSensor):
     """When the regeneration counter last went up.
 
     The cloud does not report this, so it is tracked locally and survives
@@ -283,30 +297,21 @@ class JudoLastRegenerationSensor(JudoEntity, RestoreSensor):
         super().__init__(coordinator, serial, key)
         self._last_count: int | None = None
 
-    async def async_added_to_hass(self) -> None:
-        await super().async_added_to_hass()
+    async def _async_restore(self) -> None:
         if (last_state := await self.async_get_last_state()) is not None:
             self._last_count = last_state.attributes.get("regeneration_count")
         if (last := await self.async_get_last_sensor_data()) is not None and isinstance(
             last.native_value, datetime
         ):
             self._attr_native_value = last.native_value
-        self._track()
 
-    def _track(self) -> None:
-        if self.serial not in self.coordinator.data:
-            return
-        count = self.device.values.get("regeneration_count")
+    def _track(self, values: dict[str, Any]) -> None:
+        count = values.get("regeneration_count")
         if count is None:
             return
         if self._last_count is not None and count > self._last_count:
             self._attr_native_value = dt_util.utcnow()
         self._last_count = count
-
-    @callback
-    def _handle_coordinator_update(self) -> None:
-        self._track()
-        super()._handle_coordinator_update()
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:

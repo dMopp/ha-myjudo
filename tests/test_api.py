@@ -30,6 +30,14 @@ from custom_components.judo_myjudo.api import (
 from .conftest import LOGIN_REJECTED, SERIAL
 
 
+@pytest.fixture
+async def client(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> JudoClient:
+    # aioclient_mock has to be in place before the session is created
+    return JudoClient(async_get_clientsession(hass), "judouser", "secret")
+
+
 def _registers(device_data, status: int, settings: int) -> dict[str, str]:
     """Registers of the fixture with register 792 byte 0 and byte 18 replaced."""
     raw = device_data["data"][0]["data"][0]["data"]
@@ -98,8 +106,7 @@ def test_is_softwell_p():
     assert not is_softwell_p({"792": "2:00"})
 
 
-async def test_get_devices_auto_layout(hass, mock_api):
-    client = JudoClient(async_get_clientsession(hass), "judouser", "secret")
+async def test_get_devices_auto_layout(client, hass, mock_api):
     devices = await client.get_devices(softwell_p=None)
     assert devices[SERIAL].values["valve_closed"] is False
 
@@ -119,8 +126,7 @@ def test_le_hex(value, bits, expected):
     assert le_hex(value, bits) == expected
 
 
-async def test_get_devices_and_messages(hass, mock_api):
-    client = JudoClient(async_get_clientsession(hass), "judouser", "secret")
+async def test_get_devices_and_messages(client, hass, mock_api):
     devices = await client.get_devices(softwell_p=False)
     assert list(devices) == [SERIAL]
     device = devices[SERIAL]
@@ -134,7 +140,7 @@ async def test_get_devices_and_messages(hass, mock_api):
     assert msg.timestamp.isoformat() == "2026-02-22T09:10:06+01:00"
 
 
-async def test_relogin_on_expired_token(hass, aioclient_mock, device_data):
+async def test_relogin_on_expired_token(client, hass, aioclient_mock, device_data):
     aioclient_mock.get(
         f"{BASE_URL}?command=login", json={"status": "ok", "token": "NEW"}
     )
@@ -145,18 +151,16 @@ async def test_relogin_on_expired_token(hass, aioclient_mock, device_data):
     aioclient_mock.get(
         f"{BASE_URL}?command=get+device+data&token=NEW", json=device_data
     )
-    client = JudoClient(async_get_clientsession(hass), "judouser", "secret")
     client._token = "OLD"
     devices = await client.get_devices(softwell_p=False)
     assert SERIAL in devices
 
 
-async def test_login_like_ju_control(hass, aioclient_mock):
+async def test_login_like_ju_control(client, hass, aioclient_mock):
     """Login sends what the JU-Control web app sends: MD5 password and app key."""
     aioclient_mock.get(
         f"{BASE_URL}?command=login", json={"status": "ok", "token": "TOKEN"}
     )
-    client = JudoClient(async_get_clientsession(hass), "judouser", "secret")
     await client.login()
     _method, url, _data, _headers = aioclient_mock.mock_calls[0]
     assert url.query["user"] == "judouser"
@@ -173,9 +177,8 @@ async def test_login_rejected(hass, aioclient_mock):
         await client.login()
 
 
-async def test_not_json(hass, aioclient_mock):
+async def test_not_json(client, hass, aioclient_mock):
     aioclient_mock.get(f"{BASE_URL}?command=login", text="<html>maintenance</html>")
-    client = JudoClient(async_get_clientsession(hass), "judouser", "secret")
     with pytest.raises(JudoConnectionError):
         await client.login()
 
@@ -380,14 +383,13 @@ def test_water_scene_command(
     ],
 )
 async def test_set_scene_setting_like_the_app(
-    hass, aioclient_mock, command: str, serial_key: str
+    client, hass, aioclient_mock, command: str, serial_key: str
 ) -> None:
     """Scene settings go to the cloud as the JU-Control app sends them."""
     aioclient_mock.get(f"{BASE_URL}?command=login", json={"status": "ok", "token": "T"})
     aioclient_mock.get(
         f"{BASE_URL}?{urlencode({'command': command})}", json={"status": "ok"}
     )
-    client = JudoClient(async_get_clientsession(hass), "judouser", "secret")
     await client.set_scene_setting(_scene_device({}), command, 3)
     _method, url, _data, _headers = aioclient_mock.mock_calls[-1]
     assert dict(url.query) == {
@@ -420,6 +422,7 @@ async def test_set_scene_setting_like_the_app(
     ],
 )
 async def test_request_errors(
+    client,
     hass: HomeAssistant,
     aioclient_mock: AiohttpClientMocker,
     answer: dict[str, Any],
@@ -428,7 +431,6 @@ async def test_request_errors(
 ) -> None:
     """HTTP error answers are server errors, missing answers connection errors."""
     aioclient_mock.get(f"{BASE_URL}?command=login", **answer)
-    client = JudoClient(async_get_clientsession(hass), "judouser", "secret")
     with pytest.raises(error, match=detail) as exc:
         await client.login()
     # JudoServerError is a JudoConnectionError, so check the exact class

@@ -4,6 +4,9 @@
   "codeowners": [
     "@dMopp"
   ],
+  "categories": [
+    "water.water_treatment"
+  ],
   "config_flow": true,
   "dependencies": [],
   "documentation": "https://github.com/dMopp/ha-myjudo",
