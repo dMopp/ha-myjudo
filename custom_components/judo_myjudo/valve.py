@@ -40,7 +40,8 @@ class JudoValve(JudoEntity, ValveEntity):
 
     @property
     def is_closed(self) -> bool | None:
-        return self._value
+        value: bool | None = self._value
+        return value
 
     async def async_open_valve(self) -> None:
         await self.coordinator.async_write(self.serial, CMD_OPEN_VALVE)

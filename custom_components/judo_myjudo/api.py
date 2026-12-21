@@ -273,7 +273,7 @@ def parse_values(registers: dict[str, str], softwell_p: bool) -> dict[str, Any]:
 def _setting(settings: Mapping[str, Any], key: str) -> int | None:
     """Scene setting (hardness or hours) as int, None if unset or unusable."""
     value = settings.get(key)
-    if isinstance(value, bool):
+    if value is None or isinstance(value, bool):
         return None
     try:
         number = int(value)

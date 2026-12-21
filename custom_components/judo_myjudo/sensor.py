@@ -190,6 +190,8 @@ class JudoHardWaterSensor(JudoTrackedSensor, JudoSensor):
     really reset. The last values are restored after a restart.
     """
 
+    _attr_native_value: int | None = None
+
     def __init__(
         self,
         coordinator: JudoCoordinator,

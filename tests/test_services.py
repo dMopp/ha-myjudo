@@ -36,7 +36,16 @@ def device_data(
 
 
 def device_id(hass: HomeAssistant) -> str:
-    (device,) = dr.async_get(hass).async_get_devices(identifiers={(DOMAIN, SERIAL)})
+    # async_get_device is deprecated in newer Home Assistant versions,
+    # async_get_devices is missing in the oldest supported one
+    (entry,) = hass.config_entries.async_entries(DOMAIN)
+    (device,) = (
+        device
+        for device in dr.async_entries_for_config_entry(
+            dr.async_get(hass), entry.entry_id
+        )
+        if (DOMAIN, SERIAL) in device.identifiers
+    )
     return device.id
 
 

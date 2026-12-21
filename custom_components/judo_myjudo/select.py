@@ -59,7 +59,8 @@ class JudoHolidaySelect(JudoEntity, SelectEntity):
 
     @property
     def current_option(self) -> str | None:
-        return self._value
+        option: str | None = self._value
+        return option
 
     async def async_select_option(self, option: str) -> None:
         if option == HOLIDAY_OFF and self.current_option == HOLIDAY_LOCK:
@@ -88,7 +89,8 @@ class JudoWaterSceneSelect(JudoEntity, SelectEntity):
 
     @property
     def current_option(self) -> str | None:
-        return self.device.values[self.scene_key]
+        option: str | None = self.device.values[self.scene_key]
+        return option
 
     async def async_select_option(self, option: str) -> None:
         # A pending repeat of an earlier choice must not override this one

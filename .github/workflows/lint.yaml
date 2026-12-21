@@ -39,3 +39,31 @@ jobs:
 
         - name: "Format"
           run: python3 -m ruff format . --check --diff
+
+  mypy:
+    name: "Typing (mypy strict)"
+    runs-on: "ubuntu-latest"
+    steps:
+        - name: "Checkout the repository"
+          uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+          with:
+            persist-credentials: false
+
+        - name: "Set up Python"
+          uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+          with:
+            python-version: "3.14"
+            cache: "pip"
+
+        # Against the oldest supported Home Assistant (hacs.json): newer
+        # releases stop re-exporting some entity classes explicitly, which
+        # mypy --strict reports in our imports. Same constraints as the tests.
+        - name: "Install requirements"
+          run: >-
+            python3 -m pip install pytest-homeassistant-custom-component==0.13.317
+            -r requirements_typing.txt
+            -c https://raw.githubusercontent.com/home-assistant/core/2026.3.1/homeassistant/package_constraints.txt
+
+        # Settings in pyproject.toml.
+        - name: "Type check"
+          run: python3 -m mypy

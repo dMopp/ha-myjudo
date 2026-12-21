@@ -44,10 +44,14 @@ class JudoEntity(CoordinatorEntity[JudoCoordinator]):
     @property
     def _value(self) -> Any:
         """Parsed value this entity reads."""
+        if self.value_key is None:
+            return None
         return self.device.values.get(self.value_key)
 
     def _set_optimistic(self, value: object) -> None:
-        self.coordinator.set_optimistic(self.serial, self.value_key, value)
+        # Only entities with a value key write values
+        if self.value_key is not None:
+            self.coordinator.set_optimistic(self.serial, self.value_key, value)
 
     @property
     def available(self) -> bool:
