@@ -1,11 +1,11 @@
 {
   "domain": "judo_myjudo",
   "name": "JUDO myjudo",
-  "codeowners": [
-    "@dMopp"
-  ],
   "categories": [
     "water.water_treatment"
+  ],
+  "codeowners": [
+    "@dMopp"
   ],
   "config_flow": true,
   "dependencies": [],
