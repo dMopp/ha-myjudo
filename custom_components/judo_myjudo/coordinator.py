@@ -64,7 +64,8 @@ class JudoCoordinator(DataUpdateCoordinator[dict[str, JudoDevice]]):
 
     @property
     def model(self) -> str:
-        return self.config_entry.options.get(CONF_MODEL, MODEL_AUTO)
+        model: str = self.config_entry.options.get(CONF_MODEL, MODEL_AUTO)
+        return model
 
     @property
     def softwell_p(self) -> bool | None:

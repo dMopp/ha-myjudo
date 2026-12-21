@@ -17,8 +17,20 @@ concurrency:
 
 jobs:
   pytest:
-    name: "Run Tests"
+    name: "Run Tests (${{ matrix.name }})"
     runs-on: "ubuntu-latest"
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Oldest supported Home Assistant, as in hacs.json (the test plugin
+          # has no release for 2026.3.0, 0.13.317 is 2026.3.1)
+          - name: "Home Assistant 2026.3"
+            install: "pytest-homeassistant-custom-component==0.13.317"
+          # Current Home Assistant: the test plugin pins its version, and
+          # Dependabot keeps requirements_test.txt up to date.
+          - name: "current Home Assistant"
+            install: "-r requirements_test.txt"
     steps:
         - name: "Checkout the repository"
           uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -31,17 +43,27 @@ jobs:
             python-version: "3.14"
             cache: "pip"
 
+        # Not requirements.txt: the test plugin pins its Home Assistant version.
+        # The second install pins Home Assistant's own dependencies (e.g.
+        # habluetooth, used by its test fixtures) to the versions that Home
+        # Assistant release expects. The matrix value holds several arguments.
         - name: "Install dependencies"
+          env:
+            INSTALL: ${{ matrix.install }}
           run: |
+            read -ra args <<< "$INSTALL"
             python3 -m pip install --upgrade pip
-            # Not requirements.txt: the test plugin pins its Home Assistant version
-            python3 -m pip install -r requirements_test.txt
-            # Pin Home Assistant's own dependencies (e.g. habluetooth, used by its
-            # test fixtures) to the versions this Home Assistant release expects
+            python3 -m pip install "${args[@]}"
             ha=$(python3 -c "import importlib.metadata as m; print(m.version('homeassistant'))")
-            python3 -m pip install -r requirements_test.txt \
+            python3 -m pip install "${args[@]}" \
               -c "https://raw.githubusercontent.com/home-assistant/core/${ha}/homeassistant/package_constraints.txt"
 
         - name: "Run tests"
-          run: python3 -m pytest tests/ -v --tb=short
+          # pytest-cov comes with the test plugin. The Silver tier of the
+          # quality scale asks for more than 95 %.
+          run: >-
+            python3 -m pytest tests/ -q --tb=short
+            --cov=custom_components.judo_myjudo
+            --cov-report=term-missing
+            --cov-fail-under=95
 

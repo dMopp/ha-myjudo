@@ -256,7 +256,8 @@ class JudoNumber(JudoEntity, NumberEntity):
 
     @property
     def native_value(self) -> float | None:
-        return self._value
+        value: float | None = self._value
+        return value
 
     @property
     def native_max_value(self) -> float:

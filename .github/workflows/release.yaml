@@ -40,7 +40,7 @@ jobs:
           echo "Current version: $CURRENT"
 
           # Strip any existing pre-release suffix (-alpha.x or aN.x)
-          BASE=$(echo "$CURRENT" | sed 's/[-a].*//')
+          BASE=${CURRENT%%[-a]*}
           IFS='.' read -r MAJOR MINOR PATCH <<< "$BASE"
 
           case "$BUMP_TYPE" in
@@ -98,7 +98,7 @@ jobs:
 
           git add custom_components/judo_myjudo/manifest.json
           git commit -m "chore: release v${NEW_VERSION} [skip ci]"
-          git tag "v${NEW_VERSION}"
+          git tag -a "v${NEW_VERSION}" -m "v${NEW_VERSION}"
           git push origin main
           git push origin "v${NEW_VERSION}"
 
