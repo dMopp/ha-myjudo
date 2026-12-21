@@ -12,7 +12,7 @@ release note.
 - The manifest names its category (*Water → Water treatment*).
 
 ### Changed
-- Internal clean-up: the hard water and last regeneration sensors share their tracking code; tests share one cloud client.
+- Internal clean-up: the hard water and last regeneration sensors share their tracking code; tests share one cloud client. The test workflow installs Home Assistant's own dependency versions, so new releases of its libraries no longer break the tests.
 
 ## [0.6.2] - 2026-12-20
 
