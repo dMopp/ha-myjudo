@@ -245,25 +245,30 @@ async def test_valve_alarm_shows_at_once(
     assert hass.states.get(VALVE).state == "closed"
 
 
+@pytest.mark.parametrize("dt", ["0x32", "0x33"])
 @pytest.mark.parametrize("restart", [False, True])
 async def test_layout_kept_without_register_792(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
-    setup_integration: MockConfigEntry,
+    config_entry: MockConfigEntry,
     aioclient_mock: AiohttpClientMocker,
     device_data: dict[str, Any],
     error_messages: dict[str, Any],
     restart: bool,
+    dt: str,
 ) -> None:
     """Without its leakage data an i-soft is not read as a SOFTwell P."""
+    device_data["data"][0]["data"][0]["dt"] = dt
+    mock_cloud(aioclient_mock, device_data, error_messages)
+    await async_setup(hass, config_entry)
     total = hass.states.get(TOTAL_WATER).state
     registers(device_data)["792"] = None
     mock_cloud(aioclient_mock, device_data, error_messages)
     if restart:
-        await hass.config_entries.async_reload(setup_integration.entry_id)
+        await hass.config_entries.async_reload(config_entry.entry_id)
     await poll(hass, freezer)
     assert hass.states.get(TOTAL_WATER).state == total
-    assert hass.states.get(VALVE).state == STATE_UNAVAILABLE
+    assert hass.states.get("number.judo_sleep_mode").state == STATE_UNAVAILABLE
 
 
 @pytest.mark.parametrize("missing", ["devices", "register_792", "all_registers"])

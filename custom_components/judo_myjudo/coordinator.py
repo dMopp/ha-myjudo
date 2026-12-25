@@ -87,13 +87,13 @@ class JudoCoordinator(DataUpdateCoordinator[dict[str, JudoDevice]]):
         self._closed_until: dict[str, datetime] = {}
         # Devices that reported leakage protection data before. An answer can
         # lack it, which must not switch them to the SOFTwell P layout. After a
-        # restart, their valve entity tells.
+        # restart, their sleep mode entity tells.
         self._leakage_serials = {
-            entity.unique_id.removesuffix("_valve")
+            entity.unique_id.removesuffix("_sleep_mode")
             for entity in er.async_entries_for_config_entry(
                 er.async_get(hass), entry.entry_id
             )
-            if entity.unique_id.endswith("_valve")
+            if entity.unique_id.endswith("_sleep_mode")
         }
 
     @property

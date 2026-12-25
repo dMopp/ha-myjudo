@@ -9,12 +9,18 @@ from homeassistant.components.valve import (
     ValveEntity,
     ValveEntityFeature,
 )
+from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .api import CMD_CLOSE_VALVE, CMD_OPEN_VALVE
+from .api import CMD_CLOSE_VALVE, CMD_OPEN_VALVE, can_shut_off
 from .coordinator import JudoConfigEntry, JudoCoordinator
-from .entity import JudoEntity, has_value, setup_entities
+from .entity import (
+    JudoEntity,
+    has_value,
+    remove_without_shut_off,
+    setup_entities,
+)
 
 PARALLEL_UPDATES = 1
 
@@ -24,11 +30,15 @@ async def async_setup_entry(
     entry: JudoConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
+    # Up to 0.7.0 the valve was also offered for models without one
+    remove_without_shut_off(hass, entry, Platform.VALVE, "valve")
     setup_entities(entry, async_add_entities, _entities)
 
 
 def _entities(coordinator: JudoCoordinator, serial: str) -> Iterator[JudoEntity]:
-    if has_value(coordinator, serial, "valve_closed"):
+    if can_shut_off(coordinator.data[serial].dt) and has_value(
+        coordinator, serial, "valve_closed"
+    ):
         yield JudoValve(coordinator, serial, "valve")
 
 
