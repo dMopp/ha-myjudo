@@ -25,8 +25,11 @@ release note.
 >
 > The i-soft safe, i-soft safe+, i-soft K SAFE+ and i-soft C SAFE keep the valve.
 
+### Added
+- Button *End leakage alarm* on models without a shut-off valve. It sends the same command as *Leckagealarm beenden* in the JU-Control app. Like there, it also ends a running sleep mode.
+
 ### Removed
-- The *Leakage protection* valve on models without a shut-off valve. Leakage alarms still show in the *Last message* sensor. To reset a water stop the device reports, use the JU-Control app.
+- The *Leakage protection* valve on models without a shut-off valve. Leakage alarms still show in the *Last message* sensor.
 
 ## [0.7.0] - 2026-12-25
 

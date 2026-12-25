@@ -166,7 +166,10 @@ ENTITIES = {
         "online": ("Cloud connection", "Cloud-Verbindung"),
         "regeneration_running": ("Regeneration", "Regeneration"),
     },
-    "button": {"start_regeneration": ("Start regeneration", "Regeneration starten")},
+    "button": {
+        "start_regeneration": ("Start regeneration", "Regeneration starten"),
+        "end_leakage_alarm": ("End leakage alarm", "Leckagealarm beenden"),
+    },
     "number": {
         "output_hardness": ("Desired water hardness", "Wunschwasserhärte"),
         "salt_stock": ("Salt supply", "Salzvorrat"),

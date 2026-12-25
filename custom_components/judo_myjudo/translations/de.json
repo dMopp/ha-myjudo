@@ -98,6 +98,9 @@
     "button": {
       "start_regeneration": {
         "name": "Regeneration starten"
+      },
+      "end_leakage_alarm": {
+        "name": "Leckagealarm beenden"
       }
     },
     "number": {

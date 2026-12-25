@@ -113,7 +113,15 @@ async def test_not_offered_without_shut_off(
     for entity_id in (HOLIDAY, VALVE):
         assert hass.states.get(entity_id) is None
         assert registry.async_get(entity_id) is None
-    # The limits of the leakage alarm stay, as in the app
+    # As in the app, a leakage alarm can still be ended
+    await hass.services.async_call(
+        "button",
+        "press",
+        {ATTR_ENTITY_ID: "button.judo_end_leakage_alarm"},
+        blocking=True,
+    )
+    assert writes(aioclient_mock) == [("73", "")]
+    # and its limits stay
     assert registry.async_get_entity_id("number", DOMAIN, f"{SERIAL}_max_flow")
 
 
@@ -132,6 +140,8 @@ async def test_offered(
     await async_setup(hass, config_entry)
     assert hass.states.get(HOLIDAY) is not None
     assert hass.states.get(VALVE) is not None
+    # The valve entity ends an alarm here
+    assert hass.states.get("button.judo_end_leakage_alarm") is None
 
 
 @pytest.mark.parametrize("late_answer", [False, True])
