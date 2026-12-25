@@ -8,7 +8,7 @@ docs/API.md for everything known about it. Register indices and byte offsets
 were taken from the community project "getjudo" by ShapeLabs
 (https://github.com/www-ShapeLabs-de/Judo-i-soft-save-plus-to-mqtt-bridge),
 checked against the decoder of the JU-Control web app and verified against a
-live i-soft safe device.
+live i-soft (0x32).
 
 The client lives in the integration instead of a library on PyPI, unlike Home
 Assistant core asks for: this integration is its only user.
@@ -58,6 +58,11 @@ CMD_SLEEP_MODE = 171
 SALT_CONTAINER_KG = 50
 SALT_CONTAINER_SMALL_KG = 25
 SALT_CONTAINER_SMALL_DT = frozenset({0x42, 0x43, 0x50, 0x51, 0x54, 0x67})
+
+# Device types without a holiday mode: their pages in the JU-Control app do not
+# offer one (html/geraeteansicht/i-soft.html, i-soft-k.html, i-soft-c.html). An
+# i-soft (0x32) accepted the commands on 2026-12-25 but did not react.
+NO_HOLIDAY_DT = frozenset({0x32, 0x37, 0x43, 0x4F, 0x50, 0x53, 0x54, 0x55, 0x6C})
 
 HOLIDAY_OFF = "off"
 HOLIDAY_LOCK = "lock"
@@ -360,13 +365,23 @@ def water_scene_command(
     return spec.index, str(device.values[f"{scene}_hardness"]), extra
 
 
+def _is_type(dt: str, types: AbstractSet[int]) -> bool:
+    """Whether a device type ("0x43") is one of these; unknown ones are not."""
+    try:
+        return int(dt, 16) in types
+    except ValueError:
+        return False
+
+
 def salt_container_kg(dt: str) -> int:
     """Size of the salt container of a device type ("0x43")."""
-    try:
-        small = int(dt, 16) in SALT_CONTAINER_SMALL_DT
-    except ValueError:
-        small = False
+    small = _is_type(dt, SALT_CONTAINER_SMALL_DT)
     return SALT_CONTAINER_SMALL_KG if small else SALT_CONTAINER_KG
+
+
+def has_holiday_mode(dt: str) -> bool:
+    """Whether a device type can have a holiday mode."""
+    return not _is_type(dt, NO_HOLIDAY_DT)
 
 
 def le_hex(value: int, length: int) -> str:
@@ -488,7 +503,7 @@ class JudoClient:
             devices[serial] = JudoDevice(
                 serial=serial,
                 da=sub.get("da", ""),
-                dt=sub.get("dt", ""),
+                dt=sub.get("dt") or "",
                 online=entry.get("status") == "online",
                 sw_version=sub.get("sv"),
                 hw_version=sub.get("hv"),

@@ -74,7 +74,13 @@ async def test_leaving_lock_for_a_mode_opens_valve(
 ) -> None:
     await select_holiday(hass, "lock")
     await select_holiday(hass, mode)
-    assert writes(mock_api) == [("77", "9"), ("73", ""), ("77", raw)]
+    assert writes(mock_api) == [
+        ("77", "9"),
+        ("77", ""),
+        ("73", ""),
+        ("77", raw),
+        ("77", ""),
+    ]
 
 
 @pytest.mark.usefixtures("setup_integration")
@@ -86,7 +92,12 @@ async def test_lock_off_after_late_answer(
     await poll(hass, freezer)
     assert hass.states.get(HOLIDAY).state == "lock"
     await select_holiday(hass, "off")
-    assert writes(mock_api) == [("77", "9"), ("73", ""), ("77", "0")]
+    assert writes(mock_api) == [
+        ("77", "9"),
+        ("77", ""),
+        ("73", ""),
+        ("77", "0"),
+    ]
 
 
 @pytest.mark.usefixtures("setup_integration")
@@ -157,7 +168,12 @@ async def test_old_lock_does_not_open_valve_later(
     await select_holiday(hass, "off")
     freezer.tick(timedelta(minutes=10))
     await select_holiday(hass, "mode_1")
-    assert writes(aioclient_mock) == [("73", ""), ("77", "0"), ("77", "3")]
+    assert writes(aioclient_mock) == [
+        ("73", ""),
+        ("77", "0"),
+        ("77", "3"),
+        ("77", ""),
+    ]
 
 
 async def test_lock_again_survives_late_answers(
@@ -199,22 +215,11 @@ async def test_lock_survives_empty_answer(
 
 
 @pytest.mark.usefixtures("setup_integration")
-async def test_opening_valve_keeps_held_mode(
-    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+@pytest.mark.parametrize("mode", ["lock", "mode_1", "mode_2"])
+async def test_opening_valve_ends_held_mode(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, mode: str
 ) -> None:
-    await select_holiday(hass, "mode_1")
-    await hass.services.async_call(
-        "valve", "open_valve", {ATTR_ENTITY_ID: VALVE}, blocking=True
-    )
-    await poll(hass, freezer)
-    assert hass.states.get(HOLIDAY).state == "mode_1"
-
-
-@pytest.mark.usefixtures("setup_integration")
-async def test_opening_valve_ends_held_lock(
-    hass: HomeAssistant, freezer: FrozenDateTimeFactory
-) -> None:
-    await select_holiday(hass, "lock")
+    await select_holiday(hass, mode)
     await hass.services.async_call(
         "valve", "open_valve", {ATTR_ENTITY_ID: VALVE}, blocking=True
     )

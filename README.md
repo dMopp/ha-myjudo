@@ -12,7 +12,7 @@ Unofficial Home Assistant integration for JUDO water softeners with leakage prot
 
 No MQTT broker, no AppDaemon, no extra hardware: log in with your JU-Control account and the integration polls the cloud. The JU-Control app, ju-control.app and the older myjudo.eu website share the same login and server (`www.myjudo.eu/interface/`), so existing myjudo.eu accounts keep working.
 
-Written for devices with JUDO's **older connectivity module**, which reports to the JU-Control cloud (tested with an i-soft safe). JUDO's newer **Connectivity-Modul WLAN** offers a documented local REST API; for such devices a local integration like [judo_rest_api](https://github.com/OStrama/judo_rest_api) is usually the better choice. Whether they work with this integration has not been tested. What is known about the cloud interface is collected in [docs/API.md](docs/API.md).
+Written for devices with JUDO's **older connectivity module**, which reports to the JU-Control cloud (tested with an i-soft). JUDO's newer **Connectivity-Modul WLAN** offers a documented local REST API; for such devices a local integration like [judo_rest_api](https://github.com/OStrama/judo_rest_api) is usually the better choice. Whether they work with this integration has not been tested. What is known about the cloud interface is collected in [docs/API.md](docs/API.md).
 
 > Not affiliated with or endorsed by JUDO Wasseraufbereitung GmbH. JUDO and the JUDO logo are trademarks of their owner. The JU-Control cloud interface is undocumented and may change at any time.
 
@@ -23,7 +23,7 @@ Written for devices with JUDO's **older connectivity module**, which reports to 
 | Sensor | Total / soft / hard water (energy dashboard ready), water flow, raw water hardness, salt range, days to next service, regeneration count, battery, last message (translated warning/error), time of last message, last regeneration, last device update |
 | Number | Desired water hardness, salt supply, sleep mode (hours), max. water flow, max. withdrawal quantity, max. withdrawal time, hardness and duration of each water scene |
 | Valve | Leakage protection (the device's shut-off valve) open/close |
-| Select | Holiday mode (off, shut off water, mode 1, mode 2), water scene (normal mode, shower, garden irrigation, heating system filling, washing) |
+| Select | Holiday mode (off, shut off water, mode 1, mode 2; only on models with a holiday mode, such as the i-soft safe), water scene (normal mode, shower, garden irrigation, heating system filling, washing) |
 | Button | Start regeneration |
 | Binary sensor | Cloud connection, regeneration running |
 

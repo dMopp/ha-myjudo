@@ -133,7 +133,7 @@ async def test_get_devices_and_messages(client, hass, mock_api):
     assert list(devices) == [SERIAL]
     device = devices[SERIAL]
     assert device.online
-    assert device.dt == "0x32"
+    assert device.dt == "0x33"
     assert device.last_update.isoformat() == "2026-10-28T22:56:31+01:00"
 
     messages = await client.get_latest_messages()

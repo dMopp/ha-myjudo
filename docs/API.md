@@ -4,12 +4,12 @@ JUDO does not document this interface. Everything here comes from the JU-Control
 web app (www.ju-control.app, files `config/config.js`, `js/connection.js`,
 `js/ParameterController.js`, `js/login.js`, `js/deviceDataConverter.js`), from the
 community project [getjudo](https://github.com/www-ShapeLabs-de/Judo-i-soft-save-plus-to-mqtt-bridge)
-and from one live i-soft safe. It can change at any time.
+and from one live i-soft (`0x32`). It can change at any time.
 
 ## Which devices
 
 This integration was written for devices with JUDO's **older connectivity module**,
-which reports to the cloud described here. It was tested with an i-soft safe.
+which reports to the cloud described here. It was tested with an i-soft (`0x32`).
 
 JUDO's newer **Connectivity-Modul WLAN** has a documented local REST API
 ([command reference](https://judo.eu/app/uploads/2024/11/API-KOMMANDOZEILEN.pdf)),
@@ -108,13 +108,21 @@ serial_number=<serial>  dt=<dt>  da=<da>  index=<index>  data=<hex or empty>  ro
 | 74 | Max. withdrawal time | 16 bit little endian, minutes |
 | 75 | Max. water flow | 16 bit little endian, L/h |
 | 76 | Max. withdrawal quantity | 16 bit little endian, L |
-| 77 | Holiday mode (settings byte, register 792 chars 38–40) | Start: `3` mode 1, `5` mode 2, `9` shut off; the app sends `2` / `4` / `8` when only the variant is changed (not tested) |
+| 77 | Holiday mode (settings byte, register 792 chars 38–40) | First `3` mode 1, `5` mode 2 or `9` shut off, then after 3.5 s an empty write starts it; the app sends `2` / `4` / `8` when only the variant is changed (not tested) |
 | 94 | Salt supply | 16 bit little endian, grams; see *Refilling salt* |
 | 171 | Sleep mode | first the hours, then an empty write starts it |
 
-Leaving holiday mode "shut off" or a running sleep mode needs index 73 first.
+The app ends a running holiday mode (any variant) or sleep mode with index 73.
 Sending 73 in other cases can reopen a valve the leakage protection closed after
 an alarm.
+
+The app offers this holiday mode for the safe models, but not for the i-soft,
+i-soft TGA, i-soft@home, i-soft K and i-soft C (`html/geraeteansicht/`). The page
+of the i-soft PRO has a holiday setting of its own. On an i-soft
+(`0x32`, 2026-12-25) the cloud accepted all three variants, each followed by the
+empty write, but reported no reaction of the device within 2.5 to 3 minutes; the
+same for mode 1 without the empty write. Starting and ending it on a safe model
+is taken from the app and not tested.
 
 ### Refilling salt
 

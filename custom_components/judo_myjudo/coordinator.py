@@ -17,6 +17,7 @@ from homeassistant.util.hass_dict import HassKey
 from .api import (
     CMD_OPEN_VALVE,
     HOLIDAY_LOCK,
+    HOLIDAY_OFF,
     JudoAuthError,
     JudoClient,
     JudoDevice,
@@ -54,8 +55,8 @@ def _error_key(err: JudoError) -> str:
 
 
 def _is_ended_by_valve(key: str, value: object) -> bool:
-    """Whether this is a sleep or holiday mode that opening the valve ends."""
-    return value == HOLIDAY_LOCK if key == "holiday_mode" else bool(value)
+    """Whether this is a running sleep or holiday mode, which opening the valve ends."""
+    return value not in (None, HOLIDAY_OFF) if key == "holiday_mode" else bool(value)
 
 
 class JudoCoordinator(DataUpdateCoordinator[dict[str, JudoDevice]]):
@@ -78,6 +79,12 @@ class JudoCoordinator(DataUpdateCoordinator[dict[str, JudoDevice]]):
         self._held: dict[tuple[str, str], tuple[object, datetime]] = {}
         # Until when a mode that opening the valve ends may still be running
         self._active_until: dict[tuple[str, str], datetime] = {}
+        # Devices whose valve something other than the holiday lock closed, such
+        # as an alarm. Changing the holiday mode must not reopen it.
+        self._keep_closed: set[str] = set()
+        # Until when a valve reported closed can come from a holiday lock just
+        # written, or be the state before the valve was opened
+        self._closed_until: dict[str, datetime] = {}
         # Devices that reported leakage protection data before. An answer can
         # lack it, which must not switch them to the SOFTwell P layout. After a
         # restart, their valve entity tells.
@@ -134,8 +141,22 @@ class JudoCoordinator(DataUpdateCoordinator[dict[str, JudoDevice]]):
             device.message = messages.get(serial)
             if not is_softwell_p(device.registers):
                 self._leakage_serials.add(serial)
+            self._check_valve(serial, device)
         self._apply_held(devices)
         return devices
+
+    def _check_valve(self, serial: str, device: JudoDevice) -> None:
+        """Remember a valve that something other than the holiday lock closed."""
+        closed = device.values.get("valve_closed")
+        if closed is None:
+            return
+        until = self._closed_until.get(serial)
+        if not closed:
+            self._keep_closed.discard(serial)
+        elif device.values.get("holiday_mode") != HOLIDAY_LOCK and (
+            until is None or dt_util.utcnow() >= until
+        ):
+            self._keep_closed.add(serial)
 
     def _apply_held(self, devices: dict[str, JudoDevice]) -> None:
         """Keep showing written values until HOLD_TIME is over."""
@@ -185,7 +206,10 @@ class JudoCoordinator(DataUpdateCoordinator[dict[str, JudoDevice]]):
             self.client.write(device, index, data, extra), f"register {index}"
         )
         if index == CMD_OPEN_VALVE:
-            # Opening the valve ends the sleep mode and the holiday lock
+            self._keep_closed.discard(serial)
+            if device.values.get("valve_closed"):
+                self._closed_until[serial] = dt_util.utcnow() + HOLD_TIME
+            # Opening the valve ends the sleep mode and the holiday mode
             for (held_serial, key), (value, _until) in list(self._held.items()):
                 if held_serial == serial and _is_ended_by_valve(key, value):
                     del self._held[held_serial, key]
@@ -232,8 +256,14 @@ class JudoCoordinator(DataUpdateCoordinator[dict[str, JudoDevice]]):
         until = dt_util.utcnow() + HOLD_TIME
         if _is_ended_by_valve(key, value) or self.needs_open_valve(serial, key):
             self._active_until[serial, key] = until
+        if value == HOLIDAY_LOCK:
+            self._closed_until[serial] = until
         self._held[serial, key] = (value, until)
         self.set_optimistic(serial, key, value)
+
+    def is_held(self, serial: str, key: str) -> bool:
+        """Whether a written value still applies; opening the valve ends modes."""
+        return (serial, key) in self._held
 
     def needs_open_valve(self, serial: str, key: str) -> bool:
         """Whether ending this mode has to open the valve.
@@ -241,7 +271,14 @@ class JudoCoordinator(DataUpdateCoordinator[dict[str, JudoDevice]]):
         Also true shortly after the mode ended: the device may not have
         followed yet. Later it must not reopen a valve closed by an alarm.
         """
-        if _is_ended_by_valve(key, self.device(serial).values.get(key)):
+        value = self.device(serial).values.get(key)
+        if (
+            key == "holiday_mode"
+            and value != HOLIDAY_LOCK
+            and serial in self._keep_closed
+        ):
+            return False
+        if _is_ended_by_valve(key, value):
             return True
         until = self._active_until.get((serial, key))
         return until is not None and dt_util.utcnow() < until
