@@ -7,6 +7,8 @@ release note.
 
 ## [Unreleased]
 
+## [0.6.4] - 2026-12-25
+
 ### Fixed
 - Holiday mode: switching from *shut off water* to mode 1 or 2 now opens the valve first. Before, the command to open it was never sent, also not when the holiday mode was switched off afterwards.
 - Sleep mode and holiday mode: switching them off shortly after switching them on works even while the cloud still reports the old state. Before, the command to open the valve could be missing.
@@ -192,6 +194,8 @@ Brought in line with Home Assistant's official integration rules (core `AGENTS.m
 ### Added
 - First version: sensors, settings, valve, holiday mode and regeneration of JUDO water softeners through the myjudo.eu cloud
 
+[0.6.4]: https://github.com/dMopp/ha-myjudo/compare/v0.6.3...v0.6.4
+[0.6.3]: https://github.com/dMopp/ha-myjudo/compare/v0.6.2...v0.6.3
 [0.6.2]: https://github.com/dMopp/ha-myjudo/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/dMopp/ha-myjudo/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/dMopp/ha-myjudo/compare/v0.5.1...v0.6.0
