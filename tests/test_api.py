@@ -1,9 +1,11 @@
 """Tests for the JU-Control cloud client and register parsing."""
 
+import traceback
 from typing import Any
 from urllib.parse import urlencode
 
 import aiohttp
+from aiohttp import web
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 import pytest
@@ -435,3 +437,52 @@ async def test_request_errors(
         await client.login()
     # JudoServerError is a JudoConnectionError, so check the exact class
     assert type(exc.value) is error
+
+
+@pytest.mark.usefixtures("socket_enabled")
+@pytest.mark.parametrize("status", [500, 502])
+async def test_http_error_hides_credentials(
+    monkeypatch: pytest.MonkeyPatch, status: int
+) -> None:
+    """The URL holds login and token; Home Assistant logs tracebacks in debug mode."""
+
+    async def answer(_request: web.Request) -> web.Response:
+        return web.Response(status=status)
+
+    app = web.Application()
+    app.router.add_get("/", answer)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    try:
+        await web.TCPSite(runner, "127.0.0.1", 0).start()
+        port = runner.addresses[0][1]
+        monkeypatch.setattr(
+            "custom_components.judo_myjudo.api.BASE_URL", f"http://127.0.0.1:{port}/"
+        )
+        async with aiohttp.ClientSession() as session:
+            client = JudoClient(session, "judouser", "secret")
+            with pytest.raises(JudoConnectionError) as exc:
+                await client.login()
+    finally:
+        await runner.cleanup()
+    log = "".join(traceback.format_exception(exc.value))
+    assert f"HTTP status {status}" in log
+    assert "judouser" not in log
+    assert "5ebe2294ecd0e0f08eab7690d2a6ee69" not in log
+
+
+async def test_connection_error_hides_credentials(
+    client: JudoClient, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """aiohttp names the whole URL when connecting takes too long."""
+    aioclient_mock.get(
+        f"{BASE_URL}?command=login",
+        exc=aiohttp.ConnectionTimeoutError(
+            f"Connection timeout to host {BASE_URL}?user=judouser"
+        ),
+    )
+    with pytest.raises(JudoConnectionError) as exc:
+        await client.login()
+    log = "".join(traceback.format_exception(exc.value))
+    assert "ConnectionTimeoutError" in log
+    assert "judouser" not in log

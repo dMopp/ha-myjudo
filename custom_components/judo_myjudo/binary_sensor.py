@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+
 from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
     BinarySensorEntity,
@@ -10,8 +12,8 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .coordinator import JudoConfigEntry
-from .entity import JudoEntity, has_value
+from .coordinator import JudoConfigEntry, JudoCoordinator
+from .entity import JudoEntity, has_value, setup_entities
 
 PARALLEL_UPDATES = 0
 
@@ -21,15 +23,13 @@ async def async_setup_entry(
     entry: JudoConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    coordinator = entry.runtime_data
-    entities: list[BinarySensorEntity] = []
-    for serial in coordinator.data:
-        entities.append(JudoOnlineSensor(coordinator, serial, "online"))
-        if has_value(coordinator, serial, "regeneration_running"):
-            entities.append(
-                JudoRegenerationSensor(coordinator, serial, "regeneration_running")
-            )
-    async_add_entities(entities)
+    setup_entities(entry, async_add_entities, _entities)
+
+
+def _entities(coordinator: JudoCoordinator, serial: str) -> Iterator[JudoEntity]:
+    yield JudoOnlineSensor(coordinator, serial, "online")
+    if has_value(coordinator, serial, "regeneration_running"):
+        yield JudoRegenerationSensor(coordinator, serial, "regeneration_running")
 
 
 class JudoOnlineSensor(JudoEntity, BinarySensorEntity):

@@ -16,7 +16,7 @@ Assistant core asks for: this integration is its only user.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Set as AbstractSet
 from dataclasses import dataclass, field
 from datetime import datetime
 import hashlib
@@ -218,6 +218,16 @@ def _parse_local(value: str | None) -> datetime | None:
     return dt.replace(tzinfo=JUDO_TZ)
 
 
+def _parse_message(entry: dict[str, Any]) -> JudoMessage:
+    ts = entry.get("ts_sort") or ""
+    return JudoMessage(
+        id=int(entry.get("id", 0)),
+        msg_type=str(entry.get("type", "")),
+        code=str(entry.get("error", "")),
+        timestamp=_parse_local(ts.split(".")[0]),
+    )
+
+
 def is_softwell_p(registers: dict[str, str]) -> bool:
     """Guess the register layout: SOFTwell P has no leakage protection data."""
     return "792" not in registers
@@ -392,14 +402,16 @@ class JudoClient:
             ) as resp:
                 resp.raise_for_status()
                 text = await resp.text()
+        # Raised without their cause: it can name the URL, which holds the login
+        # or the token, and Home Assistant logs the cause in debug mode.
         except aiohttp.ClientResponseError as err:
             if err.status in GATEWAY_ERRORS:
-                raise JudoConnectionError(f"HTTP status {err.status}") from err
-            raise JudoServerError(f"HTTP status {err.status}") from err
+                raise JudoConnectionError(f"HTTP status {err.status}") from None
+            raise JudoServerError(f"HTTP status {err.status}") from None
         except (aiohttp.ClientError, TimeoutError) as err:
             raise JudoConnectionError(
                 f"Request failed: {err.__class__.__name__}"
-            ) from err
+            ) from None
         try:
             data = json.loads(text)
         except ValueError as err:
@@ -443,10 +455,13 @@ class JudoClient:
             raise JudoServerError(f"Server answered: {data.get('data')}")
         raise JudoConnectionError("Unreachable")  # pragma: no cover
 
-    async def get_devices(self, softwell_p: bool | None) -> dict[str, JudoDevice]:
+    async def get_devices(
+        self, softwell_p: bool | None, leakage_serials: AbstractSet[str] = frozenset()
+    ) -> dict[str, JudoDevice]:
         """Fetch all devices of the account.
 
-        softwell_p selects the register layout; None detects it per device.
+        softwell_p selects the register layout; None detects it per device,
+        except for leakage_serials, which are known not to be a SOFTwell P.
         """
         data = await self._authed({"command": "get device data"})
         devices: dict[str, JudoDevice] = {}
@@ -461,7 +476,9 @@ class JudoClient:
                 for key, reg in raw.items()
                 if isinstance(reg, dict) and reg.get("data")
             }
-            layout = is_softwell_p(registers) if softwell_p is None else softwell_p
+            layout = softwell_p
+            if layout is None:
+                layout = serial not in leakage_serials and is_softwell_p(registers)
             values = parse_values(registers, layout)
             values["water_scenes"] = has_water_scenes(entry, values, layout)
             values["water_scene"] = None
@@ -494,13 +511,10 @@ class JudoClient:
             serial = entry.get("serialnumber")
             if not serial or serial in latest:
                 continue
-            ts = entry.get("ts_sort") or ""
-            latest[serial] = JudoMessage(
-                id=int(entry.get("id", 0)),
-                msg_type=str(entry.get("type", "")),
-                code=str(entry.get("error", "")),
-                timestamp=_parse_local(ts.split(".")[0]),
-            )
+            try:
+                latest[serial] = _parse_message(entry)
+            except AttributeError, TypeError, ValueError:
+                _LOGGER.debug("Skipping an unreadable message")
         return latest
 
     async def write(

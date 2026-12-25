@@ -9,17 +9,20 @@ import logging
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
 from .api import (
+    CMD_OPEN_VALVE,
+    HOLIDAY_LOCK,
     JudoAuthError,
     JudoClient,
-    JudoConnectionError,
     JudoDevice,
     JudoError,
     JudoServerError,
+    is_softwell_p,
 )
 from .const import CONF_MODEL, DOMAIN, MODEL_AUTO, MODEL_SOFTWELL_P, SCAN_INTERVAL
 
@@ -31,6 +34,11 @@ type JudoConfigEntry = ConfigEntry[JudoCoordinator]
 # (e.g. 2026-11-06 to 2026-11-09). Only ask for a new password once logins
 # have been rejected for this long; until then keep retrying.
 AUTH_GRACE = timedelta(hours=1)
+# Pause after a rejected login, in seconds; every further poll would log in again.
+AUTH_RETRY_AFTER = 300
+# The cloud reports a written value only after the device's next message, about a
+# minute later. Until then its answers still hold the old value.
+HOLD_TIME = timedelta(seconds=90)
 # First rejected login per config entry. Kept in hass.data so it survives the
 # setup retries, which create a new coordinator each time.
 AUTH_FAILED_SINCE: HassKey[dict[str, datetime]] = HassKey(f"{DOMAIN}_auth_failed_since")
@@ -43,6 +51,11 @@ def _error_key(err: JudoError) -> str:
     if isinstance(err, JudoServerError):
         return "server_error"
     return "cannot_connect"
+
+
+def _is_ended_by_valve(key: str, value: object) -> bool:
+    """Whether this is a sleep or holiday mode that opening the valve ends."""
+    return value == HOLIDAY_LOCK if key == "holiday_mode" else bool(value)
 
 
 class JudoCoordinator(DataUpdateCoordinator[dict[str, JudoDevice]]):
@@ -61,6 +74,20 @@ class JudoCoordinator(DataUpdateCoordinator[dict[str, JudoDevice]]):
             update_interval=SCAN_INTERVAL,
         )
         self.client = client
+        # Written values by serial and key, and until when they are shown
+        self._held: dict[tuple[str, str], tuple[object, datetime]] = {}
+        # Until when a mode that opening the valve ends may still be running
+        self._active_until: dict[tuple[str, str], datetime] = {}
+        # Devices that reported leakage protection data before. An answer can
+        # lack it, which must not switch them to the SOFTwell P layout. After a
+        # restart, their valve entity tells.
+        self._leakage_serials = {
+            entity.unique_id.removesuffix("_valve")
+            for entity in er.async_entries_for_config_entry(
+                er.async_get(hass), entry.entry_id
+            )
+            if entity.unique_id.endswith("_valve")
+        }
 
     @property
     def model(self) -> str:
@@ -76,11 +103,15 @@ class JudoCoordinator(DataUpdateCoordinator[dict[str, JudoDevice]]):
 
     async def _async_update_data(self) -> dict[str, JudoDevice]:
         try:
-            devices = await self.client.get_devices(self.softwell_p)
+            devices = await self.client.get_devices(
+                self.softwell_p, self._leakage_serials
+            )
         except JudoAuthError as err:
             self._handle_auth_failure()
             raise UpdateFailed(
-                translation_domain=DOMAIN, translation_key="auth_failed"
+                translation_domain=DOMAIN,
+                translation_key="auth_failed",
+                retry_after=AUTH_RETRY_AFTER,
             ) from err
         except JudoError as err:
             _LOGGER.debug("Update failed: %s", err)
@@ -92,7 +123,7 @@ class JudoCoordinator(DataUpdateCoordinator[dict[str, JudoDevice]]):
         # The message log is a nice-to-have; keep the last known message if it fails.
         try:
             messages = await self.client.get_latest_messages()
-        except JudoConnectionError as err:
+        except JudoError as err:
             _LOGGER.debug("Could not fetch message log: %s", err)
             messages = {
                 serial: dev.message
@@ -101,7 +132,21 @@ class JudoCoordinator(DataUpdateCoordinator[dict[str, JudoDevice]]):
             }
         for serial, device in devices.items():
             device.message = messages.get(serial)
+            if not is_softwell_p(device.registers):
+                self._leakage_serials.add(serial)
+        self._apply_held(devices)
         return devices
+
+    def _apply_held(self, devices: dict[str, JudoDevice]) -> None:
+        """Keep showing written values until HOLD_TIME is over."""
+        now = dt_util.utcnow()
+        for (serial, key), (value, until) in list(self._held.items()):
+            if now >= until:
+                del self._held[serial, key]
+            elif device := devices.get(serial):
+                if _is_ended_by_valve(key, device.values.get(key)):
+                    self._active_until[serial, key] = now + HOLD_TIME
+                device.values[key] = value
 
     def _handle_auth_failure(self) -> None:
         """Ask for a new password once logins failed for longer than AUTH_GRACE."""
@@ -139,6 +184,11 @@ class JudoCoordinator(DataUpdateCoordinator[dict[str, JudoDevice]]):
         await self._async_command(
             self.client.write(device, index, data, extra), f"register {index}"
         )
+        if index == CMD_OPEN_VALVE:
+            # Opening the valve ends the sleep mode and the holiday lock
+            for (held_serial, key), (value, _until) in list(self._held.items()):
+                if held_serial == serial and _is_ended_by_valve(key, value):
+                    del self._held[held_serial, key]
 
     async def async_set_scene_setting(
         self, serial: str, command: str, value: int
@@ -176,3 +226,22 @@ class JudoCoordinator(DataUpdateCoordinator[dict[str, JudoDevice]]):
             return
         device.values[key] = value
         self.async_update_listeners()
+
+    def set_held(self, serial: str, key: str, value: object) -> None:
+        """Like set_optimistic, but keep the value while the cloud lags behind."""
+        until = dt_util.utcnow() + HOLD_TIME
+        if _is_ended_by_valve(key, value) or self.needs_open_valve(serial, key):
+            self._active_until[serial, key] = until
+        self._held[serial, key] = (value, until)
+        self.set_optimistic(serial, key, value)
+
+    def needs_open_valve(self, serial: str, key: str) -> bool:
+        """Whether ending this mode has to open the valve.
+
+        Also true shortly after the mode ended: the device may not have
+        followed yet. Later it must not reopen a valve closed by an alarm.
+        """
+        if _is_ended_by_valve(key, self.device(serial).values.get(key)):
+            return True
+        until = self._active_until.get((serial, key))
+        return until is not None and dt_util.utcnow() < until

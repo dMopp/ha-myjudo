@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+
 from homeassistant.components.button import ButtonEntity
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .api import CMD_START_REGENERATION
-from .coordinator import JudoConfigEntry
-from .entity import JudoEntity
+from .coordinator import JudoConfigEntry, JudoCoordinator
+from .entity import JudoEntity, setup_entities
 
 PARALLEL_UPDATES = 1
 
@@ -18,11 +20,11 @@ async def async_setup_entry(
     entry: JudoConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    coordinator = entry.runtime_data
-    async_add_entities(
-        JudoRegenerationButton(coordinator, serial, "start_regeneration")
-        for serial in coordinator.data
-    )
+    setup_entities(entry, async_add_entities, _entities)
+
+
+def _entities(coordinator: JudoCoordinator, serial: str) -> Iterator[JudoEntity]:
+    yield JudoRegenerationButton(coordinator, serial, "start_regeneration")
 
 
 class JudoRegenerationButton(JudoEntity, ButtonEntity):

@@ -39,7 +39,7 @@ data:
   option: watering  # normal, shower, watering, heater_filling, washing
 ```
 
-Entities are only created for values your device reports (e.g. the battery only if a backup battery is fitted). Several devices on one account are supported.
+Entities are only created for values your device reports (e.g. the battery only if a backup battery is fitted). Values and devices that show up later are added without a reload. Several devices on one account are supported.
 
 All texts are in English and German, using the terms of the JU-Control app (*Wunschwasserhärte*, *Salzvorrat*, *Sleepmodus*, *Wasserszene*, …).
 
@@ -97,11 +97,22 @@ Daily or monthly consumption: create a *Utility meter* helper on the *Total wate
 
 ## Login problems and cloud maintenance
 
-The cloud also rejects valid logins while JUDO maintains its servers. The integration therefore keeps retrying for an hour and only then asks for the password again (a notice appears under *Settings → Devices & services*). As soon as a login works again, the entities come back by themselves and an open password prompt is withdrawn.
+The cloud also rejects valid logins while JUDO maintains its servers. The integration therefore keeps retrying (every 5 minutes; more often while Home Assistant is still setting it up) and asks for the password again only after an hour (a notice appears under *Settings → Devices & services*). As soon as a login works again, the entities come back by themselves and an open password prompt is withdrawn.
 
 ## Device shows as offline
 
 *Cloud connection* off means the device itself has lost its link to JUDO, not Home Assistant. On the tested device, the connectivity module talks TLS to `conel-ewac.judo.eu` on port 8585. If the JU-Control app shows the device as offline too, check that a firewall lets this through; strict firewalls have been seen dropping the connection because the module announces a very small TCP window.
+
+## Late answers from the cloud
+
+The cloud reports a changed setting only with the device's next message, about a minute later. For the sleep mode and the holiday mode, Home Assistant keeps showing the value you set for 90 seconds. A change made in the JU-Control app or on the device within that time shows up correspondingly later. The leakage protection valve always shows what the cloud reports.
+
+## Removing the integration
+
+1. *Settings → Devices & services → JUDO myjudo*, open the menu (⋮) of the entry and choose *Delete*.
+2. To remove the files too, open **JUDO myjudo** in HACS, choose *Remove* in the menu (⋮) and restart Home Assistant. After a manual installation, delete `config/custom_components/judo_myjudo` instead.
+
+Settings on the device and in your JU-Control account stay as they are.
 
 ## Migrating from the getjudo AppDaemon/MQTT script
 
