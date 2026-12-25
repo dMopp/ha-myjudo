@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 from urllib.parse import urlencode
 
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
@@ -23,6 +24,13 @@ SERIAL = "0123456789ab"
 @pytest.fixture(autouse=True)
 def auto_enable_custom_integrations(enable_custom_integrations):
     """Enable custom integrations in all tests."""
+
+
+@pytest.fixture(autouse=True)
+def no_holiday_start_delay():
+    """Do not wait between the two commands that start a holiday mode."""
+    with patch("custom_components.judo_myjudo.select.HOLIDAY_START_DELAY", 0):
+        yield
 
 
 def load_fixture(name: str) -> dict[str, Any]:

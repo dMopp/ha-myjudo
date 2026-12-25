@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Iterator
 from datetime import datetime
 import logging
 
-from homeassistant.components.select import SelectEntity
+from homeassistant.components.select import DOMAIN as SELECT_DOMAIN, SelectEntity
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_call_later
 from homeassistant.util import dt as dt_util
@@ -17,10 +19,13 @@ from .api import (
     CMD_HOLIDAY_MODE,
     CMD_OPEN_VALVE,
     HOLIDAY_LOCK,
+    HOLIDAY_OFF,
     HOLIDAY_TO_RAW,
     WATER_SCENES,
+    has_holiday_mode,
     water_scene_command,
 )
+from .const import DOMAIN
 from .coordinator import JudoConfigEntry, JudoCoordinator
 from .entity import JudoEntity, has_value, setup_entities
 
@@ -30,6 +35,8 @@ PARALLEL_UPDATES = 1
 
 # The JU-Control app sends a water scene a second time after 5 seconds.
 SCENE_REPEAT_DELAY = 5
+# The app waits this long between selecting a holiday mode and starting it.
+HOLIDAY_START_DELAY = 3.5
 
 
 async def async_setup_entry(
@@ -37,11 +44,22 @@ async def async_setup_entry(
     entry: JudoConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
+    # Up to 0.6.4 the holiday mode was also offered for models without one
+    registry = er.async_get(hass)
+    for serial, device in entry.runtime_data.data.items():
+        if not has_holiday_mode(device.dt) and (
+            entity_id := registry.async_get_entity_id(
+                SELECT_DOMAIN, DOMAIN, f"{serial}_holiday_mode"
+            )
+        ):
+            registry.async_remove(entity_id)
     setup_entities(entry, async_add_entities, _entities)
 
 
 def _entities(coordinator: JudoCoordinator, serial: str) -> Iterator[JudoEntity]:
-    if has_value(coordinator, serial, "holiday_mode"):
+    if has_holiday_mode(coordinator.data[serial].dt) and has_value(
+        coordinator, serial, "holiday_mode"
+    ):
         yield JudoHolidaySelect(coordinator, serial, "holiday_mode")
     if coordinator.data[serial].values["water_scenes"]:
         yield JudoWaterSceneSelect(coordinator, serial, "water_scene")
@@ -63,13 +81,23 @@ class JudoHolidaySelect(JudoEntity, SelectEntity):
         if option != HOLIDAY_LOCK and self.coordinator.needs_open_valve(
             self.serial, self.value_key
         ):
-            # Leaving the "lock" variant needs the valve opened first. Other
-            # variants must not reopen a valve closed by the leakage protection.
+            # The app ends a running holiday mode by opening the valve.
             await self.coordinator.async_write(self.serial, CMD_OPEN_VALVE)
         await self.coordinator.async_write(
             self.serial, CMD_HOLIDAY_MODE, str(HOLIDAY_TO_RAW[option])
         )
+        # Before the start: if that fails, the device may still have acted on this
         self._set_optimistic(option)
+        if option != HOLIDAY_OFF:
+            # The first write only selects the variant, an empty one starts it.
+            await asyncio.sleep(HOLIDAY_START_DELAY)
+            if self.coordinator.is_held(self.serial, self.value_key):
+                await self.coordinator.async_write(self.serial, CMD_HOLIDAY_MODE)
+            else:
+                # The valve was opened meanwhile
+                self.coordinator.set_optimistic(
+                    self.serial, self.value_key, HOLIDAY_OFF
+                )
 
 
 class JudoWaterSceneSelect(JudoEntity, SelectEntity):

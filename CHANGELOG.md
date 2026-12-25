@@ -7,6 +7,14 @@ release note.
 
 ## [Unreleased]
 
+### Fixed
+- Holiday mode: it is now started the way the JU-Control app does, with a second command after the variant is selected. Before, only the variant was selected. Not tested on a device yet; feedback from owners of an i-soft safe or safe+ is welcome (#9).
+- Holiday mode: ending mode 1 or 2 now sends the command to open the valve, as the app does. Once the cloud reports that the leakage protection closed the valve during the holiday, which can take about a minute, ending mode 1 or 2 leaves it closed; open it with the valve entity.
+
+### Changed
+- Holiday mode is no longer offered for the i-soft, i-soft TGA, i-soft@home, i-soft K and i-soft C, for which the JU-Control app has none either. An i-soft accepted the commands without reacting. **The select is removed on these models: check automations that use it.**
+- Documentation: the integration was tested with an i-soft, not an i-soft safe.
+
 ## [0.6.4] - 2026-12-25
 
 ### Fixed
