@@ -57,6 +57,20 @@ async def test_user_flow(hass, mock_api):
     assert result["result"].unique_id == "judouser"
 
 
+async def test_user_flow_strips_username(
+    hass: HomeAssistant, mock_api: AiohttpClientMocker
+) -> None:
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {**USER_INPUT, CONF_USERNAME: " JudoUser "}
+    )
+    assert result["title"] == "JudoUser"
+    assert result["data"] == USER_INPUT
+    assert mock_api.mock_calls[0][1].query["user"] == "JudoUser"
+
+
 async def test_user_flow_with_model(hass, mock_api):
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}

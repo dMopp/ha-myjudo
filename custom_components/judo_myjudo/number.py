@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterator
 from dataclasses import dataclass
 import math
 
@@ -48,7 +48,7 @@ from .const import (
     UNIT_HARDNESS,
 )
 from .coordinator import JudoConfigEntry, JudoCoordinator
-from .entity import JudoEntity, has_value
+from .entity import JudoEntity, has_value, setup_entities
 
 PARALLEL_UPDATES = 1
 
@@ -61,6 +61,8 @@ class JudoNumberDescription(NumberEntityDescription):
     # Raise the maximum to the raw water hardness, as the JU-Control app does
     # for scene hardnesses.
     max_to_input_hardness: bool = False
+    # Keep the written value while the cloud still reports the old one
+    hold_written: bool = False
 
 
 def _register(
@@ -81,7 +83,7 @@ async def _write_sleep_mode(
     if hours == 0:
         # Opening the valve ends the sleep mode. Without an active sleep mode
         # it must not reopen a valve closed by the leakage protection.
-        if coordinator.data[serial].values.get("sleep_mode"):
+        if coordinator.needs_open_valve(serial, "sleep_mode"):
             await coordinator.async_write(serial, CMD_OPEN_VALVE)
         return
     # First set the duration, then an empty write starts the sleep mode.
@@ -156,6 +158,7 @@ NUMBERS: tuple[JudoNumberDescription, ...] = (
         native_step=1,
         native_unit_of_measurement=UnitOfTime.HOURS,
         write=_write_sleep_mode,
+        hold_written=True,
     ),
     JudoNumberDescription(
         key="max_flow",
@@ -230,13 +233,13 @@ async def async_setup_entry(
     entry: JudoConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    coordinator = entry.runtime_data
-    async_add_entities(
-        JudoNumber(coordinator, serial, desc)
-        for serial in coordinator.data
-        for desc in (*NUMBERS, *SCENE_NUMBERS)
-        if has_value(coordinator, serial, desc.key)
-    )
+    setup_entities(entry, async_add_entities, _entities)
+
+
+def _entities(coordinator: JudoCoordinator, serial: str) -> Iterator[JudoEntity]:
+    for desc in (*NUMBERS, *SCENE_NUMBERS):
+        if has_value(coordinator, serial, desc.key):
+            yield JudoNumber(coordinator, serial, desc)
 
 
 class JudoNumber(JudoEntity, NumberEntity):
@@ -253,6 +256,7 @@ class JudoNumber(JudoEntity, NumberEntity):
         super().__init__(coordinator, serial, description.key)
         self.entity_description = description
         self.value_key = description.key
+        self.hold_written = description.hold_written
 
     @property
     def native_value(self) -> float | None:

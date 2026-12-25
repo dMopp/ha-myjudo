@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable, Iterable
 from typing import Any
 
+from homeassistant.core import callback
 from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .api import JudoDevice
 from .const import DOMAIN, MANUFACTURER, MODEL_NAMES
-from .coordinator import JudoCoordinator
+from .coordinator import JudoConfigEntry, JudoCoordinator
 
 
 class JudoEntity(CoordinatorEntity[JudoCoordinator]):
@@ -18,6 +21,8 @@ class JudoEntity(CoordinatorEntity[JudoCoordinator]):
     _attr_has_entity_name = True
     # Key in JudoDevice.values; None for entities that do not read a value.
     value_key: str | None = None
+    # Whether a written value is kept while the cloud still reports the old one
+    hold_written = False
 
     def __init__(self, coordinator: JudoCoordinator, serial: str, key: str) -> None:
         super().__init__(coordinator)
@@ -51,7 +56,12 @@ class JudoEntity(CoordinatorEntity[JudoCoordinator]):
     def _set_optimistic(self, value: object) -> None:
         # Only entities with a value key write values
         if self.value_key is not None:
-            self.coordinator.set_optimistic(self.serial, self.value_key, value)
+            write = (
+                self.coordinator.set_held
+                if self.hold_written
+                else self.coordinator.set_optimistic
+            )
+            write(self.serial, self.value_key, value)
 
     @property
     def available(self) -> bool:
@@ -69,3 +79,37 @@ class JudoEntity(CoordinatorEntity[JudoCoordinator]):
 def has_value(coordinator: JudoCoordinator, serial: str, key: str) -> bool:
     """Only create entities for values the device actually reports."""
     return coordinator.data[serial].values.get(key) is not None
+
+
+def setup_entities(
+    entry: JudoConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+    build: Callable[[JudoCoordinator, str], Iterable[JudoEntity]],
+) -> None:
+    """Add the entities of all devices, now and when later polls report more.
+
+    `build` gives the entities of one device for the values it reports.
+    """
+    coordinator = entry.runtime_data
+    added: set[str | None] = set()
+    data: dict[str, JudoDevice] | None = None
+
+    @callback
+    def add_new() -> None:
+        nonlocal data
+        # Only look at new polls: written values say nothing about the device
+        if data is coordinator.data:
+            return
+        data = coordinator.data
+        new = [
+            entity
+            for serial in data
+            for entity in build(coordinator, serial)
+            if entity.unique_id not in added
+        ]
+        if new:
+            added.update(entity.unique_id for entity in new)
+            async_add_entities(new)
+
+    add_new()
+    entry.async_on_unload(coordinator.async_add_listener(add_new))

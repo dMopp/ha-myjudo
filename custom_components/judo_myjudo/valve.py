@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+
 from homeassistant.components.valve import (
     ValveDeviceClass,
     ValveEntity,
@@ -11,8 +13,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .api import CMD_CLOSE_VALVE, CMD_OPEN_VALVE
-from .coordinator import JudoConfigEntry
-from .entity import JudoEntity, has_value
+from .coordinator import JudoConfigEntry, JudoCoordinator
+from .entity import JudoEntity, has_value, setup_entities
 
 PARALLEL_UPDATES = 1
 
@@ -22,12 +24,12 @@ async def async_setup_entry(
     entry: JudoConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    coordinator = entry.runtime_data
-    async_add_entities(
-        JudoValve(coordinator, serial, "valve")
-        for serial in coordinator.data
-        if has_value(coordinator, serial, "valve_closed")
-    )
+    setup_entities(entry, async_add_entities, _entities)
+
+
+def _entities(coordinator: JudoCoordinator, serial: str) -> Iterator[JudoEntity]:
+    if has_value(coordinator, serial, "valve_closed"):
+        yield JudoValve(coordinator, serial, "valve")
 
 
 class JudoValve(JudoEntity, ValveEntity):

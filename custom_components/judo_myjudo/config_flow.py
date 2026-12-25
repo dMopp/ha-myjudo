@@ -90,17 +90,14 @@ class JudoConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
-            await self.async_set_unique_id(user_input[CONF_USERNAME].strip().lower())
+            username = user_input[CONF_USERNAME].strip()
+            await self.async_set_unique_id(username.lower())
             self._abort_if_unique_id_configured()
-            if not (
-                error := await self._validate(
-                    user_input[CONF_USERNAME], user_input[CONF_PASSWORD]
-                )
-            ):
+            if not (error := await self._validate(username, user_input[CONF_PASSWORD])):
                 return self.async_create_entry(
-                    title=user_input[CONF_USERNAME],
+                    title=username,
                     data={
-                        CONF_USERNAME: user_input[CONF_USERNAME],
+                        CONF_USERNAME: username,
                         CONF_PASSWORD: user_input[CONF_PASSWORD],
                     },
                     options={CONF_MODEL: user_input.get(CONF_MODEL, MODEL_AUTO)},

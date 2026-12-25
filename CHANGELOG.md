@@ -7,7 +7,19 @@ release note.
 
 ## [Unreleased]
 
+### Fixed
+- Holiday mode: switching from *shut off water* to mode 1 or 2 now opens the valve first. Before, the command to open it was never sent, also not when the holiday mode was switched off afterwards.
+- Sleep mode and holiday mode: switching them off shortly after switching them on works even while the cloud still reports the old state. Before, the command to open the valve could be missing.
+- An answer of the cloud without the leakage protection data no longer makes *Total water* jump to the soft water value and back, which the statistics counted as consumption. Only the very first answer after adding a device still has to be complete.
+- With debug logging on, an HTTP or connection error of the cloud could write the user name, the password hash or the token to the log. If you have shared such a log, change your JU-Control password.
+- Entities missing after a start with an incomplete answer appear with the next complete one, without a reload. This also adds new devices of the account.
+- An unreadable entry in the message log, or a login rejected while reading it, no longer makes all entities unavailable.
+- Spaces around the user name are removed before logging in.
+
 ### Changed
+- After a rejected login a running integration waits 5 minutes before the next try instead of 30 seconds.
+- The sleep mode and the holiday mode keep the value set in Home Assistant for 90 seconds, as the cloud reports it late.
+- README: how to remove the integration.
 - Tests run on the oldest supported Home Assistant (2026.3) as well as the current one, with at least 95 % coverage.
 - The integration passes `mypy --strict` (quality scale rule *strict-typing*), checked in CI.
 - Lint, typing and test tools are pinned to exact versions that Dependabot keeps up to date.

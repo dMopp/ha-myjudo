@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
@@ -29,7 +29,7 @@ from homeassistant.util import dt as dt_util
 from .api import JudoDevice
 from .const import MESSAGE_CODES, UNIT_HARDNESS
 from .coordinator import JudoConfigEntry, JudoCoordinator
-from .entity import JudoEntity, has_value
+from .entity import JudoEntity, has_value, setup_entities
 
 PARALLEL_UPDATES = 0
 
@@ -104,25 +104,19 @@ async def async_setup_entry(
     entry: JudoConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    coordinator = entry.runtime_data
-    entities: list[SensorEntity] = []
-    for serial in coordinator.data:
-        entities.extend(
-            (JudoHardWaterSensor if desc.key == "hard_water" else JudoSensor)(
-                coordinator, serial, desc
-            )
-            for desc in SENSORS
-            if has_value(coordinator, serial, desc.key)
-        )
-        entities.append(JudoMessageSensor(coordinator, serial, "last_message"))
-        entities.extend(
-            JudoTimestampSensor(coordinator, serial, desc) for desc in TIMESTAMPS
-        )
-        if has_value(coordinator, serial, "regeneration_count"):
-            entities.append(
-                JudoLastRegenerationSensor(coordinator, serial, "last_regeneration")
-            )
-    async_add_entities(entities)
+    setup_entities(entry, async_add_entities, _entities)
+
+
+def _entities(coordinator: JudoCoordinator, serial: str) -> Iterator[JudoEntity]:
+    for desc in SENSORS:
+        if has_value(coordinator, serial, desc.key):
+            sensor = JudoHardWaterSensor if desc.key == "hard_water" else JudoSensor
+            yield sensor(coordinator, serial, desc)
+    yield JudoMessageSensor(coordinator, serial, "last_message")
+    for timestamp in TIMESTAMPS:
+        yield JudoTimestampSensor(coordinator, serial, timestamp)
+    if has_value(coordinator, serial, "regeneration_count"):
+        yield JudoLastRegenerationSensor(coordinator, serial, "last_regeneration")
 
 
 class JudoSensor(JudoEntity, SensorEntity):

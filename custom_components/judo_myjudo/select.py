@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from datetime import datetime
 import logging
 
@@ -16,13 +17,12 @@ from .api import (
     CMD_HOLIDAY_MODE,
     CMD_OPEN_VALVE,
     HOLIDAY_LOCK,
-    HOLIDAY_OFF,
     HOLIDAY_TO_RAW,
     WATER_SCENES,
     water_scene_command,
 )
-from .coordinator import JudoConfigEntry
-from .entity import JudoEntity, has_value
+from .coordinator import JudoConfigEntry, JudoCoordinator
+from .entity import JudoEntity, has_value, setup_entities
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -37,18 +37,14 @@ async def async_setup_entry(
     entry: JudoConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    coordinator = entry.runtime_data
-    entities: list[SelectEntity] = [
-        JudoHolidaySelect(coordinator, serial, "holiday_mode")
-        for serial in coordinator.data
-        if has_value(coordinator, serial, "holiday_mode")
-    ]
-    entities.extend(
-        JudoWaterSceneSelect(coordinator, serial, "water_scene")
-        for serial in coordinator.data
-        if coordinator.data[serial].values["water_scenes"]
-    )
-    async_add_entities(entities)
+    setup_entities(entry, async_add_entities, _entities)
+
+
+def _entities(coordinator: JudoCoordinator, serial: str) -> Iterator[JudoEntity]:
+    if has_value(coordinator, serial, "holiday_mode"):
+        yield JudoHolidaySelect(coordinator, serial, "holiday_mode")
+    if coordinator.data[serial].values["water_scenes"]:
+        yield JudoWaterSceneSelect(coordinator, serial, "water_scene")
 
 
 class JudoHolidaySelect(JudoEntity, SelectEntity):
@@ -56,6 +52,7 @@ class JudoHolidaySelect(JudoEntity, SelectEntity):
 
     _attr_options = list(HOLIDAY_TO_RAW)
     value_key = "holiday_mode"
+    hold_written = True
 
     @property
     def current_option(self) -> str | None:
@@ -63,7 +60,9 @@ class JudoHolidaySelect(JudoEntity, SelectEntity):
         return option
 
     async def async_select_option(self, option: str) -> None:
-        if option == HOLIDAY_OFF and self.current_option == HOLIDAY_LOCK:
+        if option != HOLIDAY_LOCK and self.coordinator.needs_open_valve(
+            self.serial, self.value_key
+        ):
             # Leaving the "lock" variant needs the valve opened first. Other
             # variants must not reopen a valve closed by the leakage protection.
             await self.coordinator.async_write(self.serial, CMD_OPEN_VALVE)
