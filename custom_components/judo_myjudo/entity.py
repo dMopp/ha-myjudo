@@ -5,12 +5,13 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 from typing import Any
 
-from homeassistant.core import callback
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .api import JudoDevice
+from .api import JudoDevice, can_shut_off
 from .const import DOMAIN, MANUFACTURER, MODEL_NAMES
 from .coordinator import JudoConfigEntry, JudoCoordinator
 
@@ -79,6 +80,20 @@ class JudoEntity(CoordinatorEntity[JudoCoordinator]):
 def has_value(coordinator: JudoCoordinator, serial: str, key: str) -> bool:
     """Only create entities for values the device actually reports."""
     return coordinator.data[serial].values.get(key) is not None
+
+
+def remove_without_shut_off(
+    hass: HomeAssistant, entry: JudoConfigEntry, platform: str, key: str
+) -> None:
+    """Remove an entity of earlier versions from models that cannot shut off."""
+    registry = er.async_get(hass)
+    for serial, device in entry.runtime_data.data.items():
+        if not can_shut_off(device.dt) and (
+            entity_id := registry.async_get_entity_id(
+                platform, DOMAIN, f"{serial}_{key}"
+            )
+        ):
+            registry.async_remove(entity_id)
 
 
 def setup_entities(

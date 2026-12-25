@@ -85,7 +85,7 @@ async def test_off(
 
 
 @pytest.mark.parametrize("dt", ["0x32", "0x43", "0x4F"])
-async def test_not_offered_without_holiday_mode(
+async def test_not_offered_without_shut_off(
     hass: HomeAssistant,
     config_entry: MockConfigEntry,
     aioclient_mock: AiohttpClientMocker,
@@ -93,22 +93,36 @@ async def test_not_offered_without_holiday_mode(
     error_messages: dict[str, Any],
     dt: str,
 ) -> None:
-    """A model the app offers no holiday mode for loses the select."""
+    """A model that cannot shut off the water loses the valve and the select."""
     config_entry.add_to_hass(hass)
     registry = er.async_get(hass)
-    registry.async_get_or_create(
-        "select",
-        DOMAIN,
-        f"{SERIAL}_holiday_mode",
-        config_entry=config_entry,
-        suggested_object_id="judo_holiday_mode",
-    )
+    for platform, key, object_id in (
+        ("select", "holiday_mode", "judo_holiday_mode"),
+        ("valve", "valve", "judo_leakage_protection"),
+    ):
+        registry.async_get_or_create(
+            platform,
+            DOMAIN,
+            f"{SERIAL}_{key}",
+            config_entry=config_entry,
+            suggested_object_id=object_id,
+        )
     device_data["data"][0]["data"][0]["dt"] = dt
     mock_cloud(aioclient_mock, device_data, error_messages)
     await async_setup(hass, config_entry)
-    assert hass.states.get(HOLIDAY) is None
-    assert registry.async_get(HOLIDAY) is None
-    assert hass.states.get("valve.judo_leakage_protection") is not None
+    for entity_id in (HOLIDAY, VALVE):
+        assert hass.states.get(entity_id) is None
+        assert registry.async_get(entity_id) is None
+    # As in the app, a leakage alarm can still be ended
+    await hass.services.async_call(
+        "button",
+        "press",
+        {ATTR_ENTITY_ID: "button.judo_end_leakage_alarm"},
+        blocking=True,
+    )
+    assert writes(aioclient_mock) == [("73", "")]
+    # and its limits stay
+    assert registry.async_get_entity_id("number", DOMAIN, f"{SERIAL}_max_flow")
 
 
 @pytest.mark.parametrize("dt", ["0x33", "0x42", "0x57", "0xEE", "", None])
@@ -120,11 +134,14 @@ async def test_offered(
     error_messages: dict[str, Any],
     dt: str | None,
 ) -> None:
-    """Safe models and unknown ones keep the select."""
+    """Safe models and unknown ones keep the valve and the select."""
     device_data["data"][0]["data"][0]["dt"] = dt
     mock_cloud(aioclient_mock, device_data, error_messages)
     await async_setup(hass, config_entry)
     assert hass.states.get(HOLIDAY) is not None
+    assert hass.states.get(VALVE) is not None
+    # The valve entity ends an alarm here
+    assert hass.states.get("button.judo_end_leakage_alarm") is None
 
 
 @pytest.mark.parametrize("late_answer", [False, True])

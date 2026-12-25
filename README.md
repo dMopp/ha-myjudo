@@ -22,9 +22,9 @@ Written for devices with JUDO's **older connectivity module**, which reports to 
 | --- | --- |
 | Sensor | Total / soft / hard water (energy dashboard ready), water flow, raw water hardness, salt range, days to next service, regeneration count, battery, last message (translated warning/error), time of last message, last regeneration, last device update |
 | Number | Desired water hardness, salt supply, sleep mode (hours), max. water flow, max. withdrawal quantity, max. withdrawal time, hardness and duration of each water scene |
-| Valve | Leakage protection (the device's shut-off valve) open/close |
+| Valve | Leakage protection (the device's shut-off valve) open/close; only on models with a shut-off valve, such as the i-soft safe |
 | Select | Holiday mode (off, shut off water, mode 1, mode 2; only on models with a holiday mode, such as the i-soft safe), water scene (normal mode, shower, garden irrigation, heating system filling, washing) |
-| Button | Start regeneration |
+| Button | Start regeneration, end leakage alarm (only on models without a shut-off valve; the others use the valve) |
 | Binary sensor | Cloud connection, regeneration running |
 
 A water scene is started with its hardness and duration, the same way the JU-Control app starts it. Both are shared with the app and can be changed on either side: in Home Assistant they are configuration entities of the device (e.g. *Water scene hardness (shower)*, *Water scene duration (shower)*; 1–10 hours, 2 hours if never set). Like in the app, *garden irrigation* puts the leakage protection to sleep for that time so it does not shut off the water while you water the garden, and the device keeps that time as its sleep mode duration.

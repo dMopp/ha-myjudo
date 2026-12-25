@@ -124,6 +124,12 @@ empty write, but reported no reaction of the device within 2.5 to 3 minutes; the
 same for mode 1 without the empty write. Starting and ending it on a safe model
 is taken from the app and not tested.
 
+The same models have no valve button in the app. On the same i-soft, index 72 set
+the "valve closed" bit in register 792 within 21 seconds, but with a tap open the
+water kept running: 226 to 243 L/h, with the meter still counting. The bit is
+therefore no proof of a closed valve, and the integration offers no valve for
+these models.
+
 ### Refilling salt
 
 The JU-Control app has no own command for a refill; it writes the new supply to

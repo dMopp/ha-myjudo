@@ -7,6 +7,30 @@ release note.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-25
+
+### ⚠️ BREAKING CHANGE ⚠️
+
+> [!CAUTION]
+> **The *Leakage protection* valve is REMOVED on models without a shut-off valve:**
+> **i-soft, i-soft TGA, i-soft@home, i-soft K and i-soft C.**
+>
+> In a test with an open tap, an i-soft reported the valve as closed, but
+> **the water kept running.** The JU-Control app has no valve button for these
+> models either.
+>
+> **Before you update:**
+> 1. Remove `valve.…_leakage_protection` from your automations, scripts and dashboards.
+> 2. **These models cannot shut off your water from Home Assistant.** Close the main water valve by hand when you are away.
+>
+> The i-soft safe, i-soft safe+, i-soft K SAFE+ and i-soft C SAFE keep the valve.
+
+### Added
+- Button *End leakage alarm* on models without a shut-off valve. It sends the same command as *Leckagealarm beenden* in the JU-Control app. Like there, it also ends a running sleep mode.
+
+### Removed
+- The *Leakage protection* valve on models without a shut-off valve. Leakage alarms still show in the *Last message* sensor.
+
 ## [0.7.0] - 2026-12-25
 
 ### ⚠️ BREAKING CHANGE ⚠️
@@ -218,6 +242,7 @@ Brought in line with Home Assistant's official integration rules (core `AGENTS.m
 ### Added
 - First version: sensors, settings, valve, holiday mode and regeneration of JUDO water softeners through the myjudo.eu cloud
 
+[0.8.0]: https://github.com/dMopp/ha-myjudo/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/dMopp/ha-myjudo/compare/v0.6.4...v0.7.0
 [0.6.4]: https://github.com/dMopp/ha-myjudo/compare/v0.6.3...v0.6.4
 [0.6.3]: https://github.com/dMopp/ha-myjudo/compare/v0.6.2...v0.6.3

@@ -10,7 +10,6 @@ import logging
 from homeassistant.components.select import DOMAIN as SELECT_DOMAIN, SelectEntity
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_call_later
 from homeassistant.util import dt as dt_util
@@ -22,12 +21,16 @@ from .api import (
     HOLIDAY_OFF,
     HOLIDAY_TO_RAW,
     WATER_SCENES,
-    has_holiday_mode,
+    can_shut_off,
     water_scene_command,
 )
-from .const import DOMAIN
 from .coordinator import JudoConfigEntry, JudoCoordinator
-from .entity import JudoEntity, has_value, setup_entities
+from .entity import (
+    JudoEntity,
+    has_value,
+    remove_without_shut_off,
+    setup_entities,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -45,19 +48,12 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     # Up to 0.6.4 the holiday mode was also offered for models without one
-    registry = er.async_get(hass)
-    for serial, device in entry.runtime_data.data.items():
-        if not has_holiday_mode(device.dt) and (
-            entity_id := registry.async_get_entity_id(
-                SELECT_DOMAIN, DOMAIN, f"{serial}_holiday_mode"
-            )
-        ):
-            registry.async_remove(entity_id)
+    remove_without_shut_off(hass, entry, SELECT_DOMAIN, "holiday_mode")
     setup_entities(entry, async_add_entities, _entities)
 
 
 def _entities(coordinator: JudoCoordinator, serial: str) -> Iterator[JudoEntity]:
-    if has_holiday_mode(coordinator.data[serial].dt) and has_value(
+    if can_shut_off(coordinator.data[serial].dt) and has_value(
         coordinator, serial, "holiday_mode"
     ):
         yield JudoHolidaySelect(coordinator, serial, "holiday_mode")

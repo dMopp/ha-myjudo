@@ -59,10 +59,11 @@ SALT_CONTAINER_KG = 50
 SALT_CONTAINER_SMALL_KG = 25
 SALT_CONTAINER_SMALL_DT = frozenset({0x42, 0x43, 0x50, 0x51, 0x54, 0x67})
 
-# Device types without a holiday mode: their pages in the JU-Control app do not
-# offer one (html/geraeteansicht/i-soft.html, i-soft-k.html, i-soft-c.html). An
-# i-soft (0x32) accepted the commands on 2026-12-25 but did not react.
-NO_HOLIDAY_DT = frozenset({0x32, 0x37, 0x43, 0x4F, 0x50, 0x53, 0x54, 0x55, 0x6C})
+# Device types that cannot shut off the water: their pages in the JU-Control app
+# offer neither a valve button nor a holiday mode (html/geraeteansicht/i-soft.html,
+# i-soft-k.html, i-soft-c.html). An i-soft (0x32) tested on 2026-12-25 reported
+# the valve as closed after the command, but the water kept running.
+NO_SHUT_OFF_DT = frozenset({0x32, 0x37, 0x43, 0x4F, 0x50, 0x53, 0x54, 0x55, 0x6C})
 
 HOLIDAY_OFF = "off"
 HOLIDAY_LOCK = "lock"
@@ -379,9 +380,9 @@ def salt_container_kg(dt: str) -> int:
     return SALT_CONTAINER_SMALL_KG if small else SALT_CONTAINER_KG
 
 
-def has_holiday_mode(dt: str) -> bool:
-    """Whether a device type can have a holiday mode."""
-    return not _is_type(dt, NO_HOLIDAY_DT)
+def can_shut_off(dt: str) -> bool:
+    """Whether a device type can have a shut-off valve and a holiday mode."""
+    return not _is_type(dt, NO_SHUT_OFF_DT)
 
 
 def le_hex(value: int, length: int) -> str:
