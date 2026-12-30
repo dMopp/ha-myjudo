@@ -7,6 +7,8 @@ release note.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-30
+
 ### Added
 - A device that is no longer on your JU-Control account can be deleted on its device page. Before, it stayed in Home Assistant with unavailable entities.
 - Home Assistant finds JUDO's older connectivity module in your network and offers to set up the integration. You still log in with your JU-Control account.
