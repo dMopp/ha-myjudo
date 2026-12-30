@@ -8,6 +8,7 @@ from homeassistant import config_entries
 from homeassistant.const import CONF_PASSWORD, CONF_SCAN_INTERVAL, CONF_USERNAME
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
@@ -26,6 +27,9 @@ from custom_components.judo_myjudo.const import (
 from .conftest import LOGIN_REJECTED, async_setup, mock_cloud
 
 USER_INPUT = {CONF_USERNAME: "JudoUser", CONF_PASSWORD: "secret"}
+DISCOVERY = DhcpServiceInfo(
+    ip="192.0.2.10", hostname="ewac123456", macaddress="020000123456"
+)
 LOGIN_ERRORS = [
     pytest.param(
         {"json": LOGIN_REJECTED},
@@ -132,6 +136,29 @@ async def test_user_flow_unknown_error_then_ok(
     assert result["type"] is FlowResultType.CREATE_ENTRY
 
 
+async def test_dhcp_flow(hass: HomeAssistant, mock_api: AiohttpClientMocker) -> None:
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_DHCP}, data=DISCOVERY
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "user"
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], USER_INPUT
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["result"].unique_id == "judouser"
+
+
+@pytest.mark.usefixtures("setup_integration")
+async def test_dhcp_already_configured(hass: HomeAssistant) -> None:
+    """A module is not offered again once an account is set up."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_DHCP}, data=DISCOVERY
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+
+
 async def test_already_configured(hass, setup_integration):
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
@@ -183,6 +210,41 @@ async def test_reauth_error_then_ok(
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reauth_successful"
     assert setup_integration.data[CONF_PASSWORD] == "new"
+
+
+@pytest.mark.parametrize(("answer", "error"), LOGIN_ERRORS)
+async def test_reconfigure_error_then_ok(
+    hass: HomeAssistant,
+    setup_integration: MockConfigEntry,
+    aioclient_mock: AiohttpClientMocker,
+    device_data: dict[str, Any],
+    error_messages: dict[str, Any],
+    answer: dict[str, Any],
+    error: str,
+) -> None:
+    result = await setup_integration.start_reconfigure_flow(hass)
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "reconfigure"
+    mock_cloud(aioclient_mock, device_data, error_messages, login=answer)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_PASSWORD: "wrong"}
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": error}
+    assert setup_integration.data == {
+        CONF_USERNAME: "judouser",
+        CONF_PASSWORD: "secret",
+    }
+
+    mock_cloud(aioclient_mock, device_data, error_messages)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_PASSWORD: "new"}
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reconfigure_successful"
+    assert setup_integration.data == {CONF_USERNAME: "judouser", CONF_PASSWORD: "new"}
+    await hass.async_block_till_done()
+    assert setup_integration.state is config_entries.ConfigEntryState.LOADED
 
 
 async def test_options(hass, setup_integration):

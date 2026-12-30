@@ -270,6 +270,20 @@ TEXT = {
                     ),
                 },
             },
+            "reconfigure": {
+                "title": ("Change password", "Passwort ändern"),
+                "description": (
+                    "Enter the new password for {username}. For another account, add the integration again.",
+                    "Neues Passwort für {username} eingeben. Für ein anderes Konto die Integration erneut hinzufügen.",
+                ),
+                "data": {"password": ("Password", "Passwort")},
+                "data_description": {
+                    "password": (
+                        "The current password of your JU-Control account.",
+                        "Aktuelles Passwort des JU-Control-Kontos.",
+                    ),
+                },
+            },
         },
         "error": {
             "invalid_auth": (
@@ -287,7 +301,12 @@ TEXT = {
                 "This account is already set up.",
                 "Dieses Konto ist bereits eingerichtet.",
             ),
+            "already_in_progress": (
+                "The setup is already in progress.",
+                "Die Einrichtung läuft bereits.",
+            ),
             "reauth_successful": ("Login updated.", "Anmeldung aktualisiert."),
+            "reconfigure_successful": ("Login updated.", "Anmeldung aktualisiert."),
         },
     },
     "options": {

@@ -131,6 +131,8 @@ Copy `custom_components/judo_myjudo` into your `config/custom_components` folder
 
 ## Setup
 
+If Home Assistant finds the connectivity module in your network (by its DHCP host name, which starts with `EWAC` on the tested device), it offers the integration under *Settings → Devices & services*. Otherwise add it by hand as described above.
+
 Home Assistant asks for these when you add the integration:
 
 | Field | Meaning |
@@ -138,6 +140,8 @@ Home Assistant asks for these when you add the integration:
 | Username | The login name of your JU-Control account, as used in the JU-Control app. |
 | Password | The password of that account. |
 | Model | Leave on *Automatic* if unsure; it can be changed later in the options. |
+
+If you change the password of your JU-Control account, enter the new one with *Reconfigure* in the menu (⋮) of the entry. For another account, add the integration again.
 
 ## Options
 

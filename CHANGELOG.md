@@ -9,6 +9,8 @@ release note.
 
 ### Added
 - A device that is no longer on your JU-Control account can be deleted on its device page. Before, it stayed in Home Assistant with unavailable entities.
+- Home Assistant finds JUDO's older connectivity module in your network and offers to set up the integration. You still log in with your JU-Control account.
+- The password can be changed at any time with *Reconfigure* in the menu (⋮) of the entry, without waiting for Home Assistant to ask for it.
 - README: supported devices, use cases, automation examples, known limitations and the fields asked for during setup.
 
 ### Changed

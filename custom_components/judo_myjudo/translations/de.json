@@ -23,6 +23,16 @@
         "data_description": {
           "password": "Aktuelles Passwort des JU-Control-Kontos."
         }
+      },
+      "reconfigure": {
+        "title": "Passwort ändern",
+        "description": "Neues Passwort für {username} eingeben. Für ein anderes Konto die Integration erneut hinzufügen.",
+        "data": {
+          "password": "Passwort"
+        },
+        "data_description": {
+          "password": "Aktuelles Passwort des JU-Control-Kontos."
+        }
       }
     },
     "error": {
@@ -32,7 +42,9 @@
     },
     "abort": {
       "already_configured": "Dieses Konto ist bereits eingerichtet.",
-      "reauth_successful": "Anmeldung aktualisiert."
+      "already_in_progress": "Die Einrichtung läuft bereits.",
+      "reauth_successful": "Anmeldung aktualisiert.",
+      "reconfigure_successful": "Anmeldung aktualisiert."
     }
   },
   "options": {
