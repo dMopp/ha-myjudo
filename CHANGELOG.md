@@ -7,6 +7,15 @@ release note.
 
 ## [Unreleased]
 
+### Added
+- A device that is no longer on your JU-Control account can be deleted on its device page. Before, it stayed in Home Assistant with unavailable entities.
+- README: supported devices, use cases, automation examples, known limitations and the fields asked for during setup.
+
+### Changed
+- If the cloud leaves out a single value, its entity now shows *unknown* instead of *unavailable*. *Unavailable* now means that the cloud cannot be reached or the device is not reported. Check automations that react to `unavailable`.
+- While the cloud does not report whether the sleep mode or holiday mode is running, ending it is refused with a message. The same goes for changing the desired water hardness while a sodium check is set up and the raw water hardness is missing.
+- *Last device update* is disabled by default for new installations, because it changes about every minute. Existing installations keep it.
+
 ## [0.8.0] - 2026-12-25
 
 ### ⚠️ BREAKING CHANGE ⚠️

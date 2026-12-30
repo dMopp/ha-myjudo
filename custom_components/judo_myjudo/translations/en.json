@@ -70,11 +70,17 @@
     "sodium_limit": {
       "message": "This hardness would give {sodium} mg/L sodium (limit {limit} mg/L). Choose at least {minimum} °dH."
     },
+    "input_hardness_unknown": {
+      "message": "The device does not report the raw water hardness at the moment, so the sodium limit cannot be checked. Try again later."
+    },
     "invalid_device": {
       "message": "The selected device does not belong to JUDO myjudo."
     },
     "entry_not_loaded": {
       "message": "JUDO myjudo is not loaded for the selected device."
+    },
+    "mode_unknown": {
+      "message": "The device does not report at the moment whether this mode is running. Try again later."
     },
     "salt_stock_unknown": {
       "message": "The device does not report its salt supply."

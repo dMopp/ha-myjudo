@@ -340,6 +340,10 @@ TEXT = {
             "This hardness would give {sodium} mg/L sodium (limit {limit} mg/L). Choose at least {minimum} °dH.",
             "Diese Härte ergäbe {sodium} mg/L Natrium (Grenzwert {limit} mg/L). Mindestens {minimum} °dH wählen.",
         ),
+        "input_hardness_unknown": (
+            "The device does not report the raw water hardness at the moment, so the sodium limit cannot be checked. Try again later.",
+            "Das Gerät meldet gerade keine Rohwasserhärte, daher lässt sich der Natrium-Grenzwert nicht prüfen. Später erneut versuchen.",
+        ),
         "invalid_device": (
             "The selected device does not belong to JUDO myjudo.",
             "Das gewählte Gerät gehört nicht zu JUDO myjudo.",
@@ -347,6 +351,10 @@ TEXT = {
         "entry_not_loaded": (
             "JUDO myjudo is not loaded for the selected device.",
             "JUDO myjudo ist für das gewählte Gerät nicht geladen.",
+        ),
+        "mode_unknown": (
+            "The device does not report at the moment whether this mode is running. Try again later.",
+            "Das Gerät meldet gerade nicht, ob dieser Modus läuft. Später erneut versuchen.",
         ),
         "salt_stock_unknown": (
             "The device does not report its salt supply.",

@@ -67,14 +67,7 @@ class JudoEntity(CoordinatorEntity[JudoCoordinator]):
     @property
     def available(self) -> bool:
         # A device that is no longer on the account makes its entities unavailable
-        device = self.coordinator.data.get(self.serial)
-        return (
-            super().available
-            and device is not None
-            and (
-                self.value_key is None or device.values.get(self.value_key) is not None
-            )
-        )
+        return super().available and self.serial in self.coordinator.data
 
 
 def has_value(coordinator: JudoCoordinator, serial: str, key: str) -> bool:

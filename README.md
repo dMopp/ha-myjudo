@@ -8,13 +8,32 @@
 [![Tests](https://github.com/dMopp/ha-myjudo/actions/workflows/test.yaml/badge.svg)](https://github.com/dMopp/ha-myjudo/actions/workflows/test.yaml)
 [![Discord](https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white)](https://discord.gg/zHqg7uDzJZ)
 
-Unofficial Home Assistant integration for JUDO water softeners with leakage protection (e.g. **i-soft safe**, **i-soft safe+**, **SOFTwell P**) that are connected to JUDO's **JU-Control** cloud, the same service the [JU-Control app](https://www.ju-control.app) uses.
+Unofficial Home Assistant integration for JUDO water softeners (e.g. **i-soft**, **i-soft safe**, **i-soft safe+**, **SOFTwell P**) that are connected to JUDO's **JU-Control** cloud, the same service the [JU-Control app](https://www.ju-control.app) uses.
 
 No MQTT broker, no AppDaemon, no extra hardware: log in with your JU-Control account and the integration polls the cloud. The JU-Control app, ju-control.app and the older myjudo.eu website share the same login and server (`www.myjudo.eu/interface/`), so existing myjudo.eu accounts keep working.
 
 Written for devices with JUDO's **older connectivity module**, which reports to the JU-Control cloud (tested with an i-soft). JUDO's newer **Connectivity-Modul WLAN** offers a documented local REST API; for such devices a local integration like [judo_rest_api](https://github.com/OStrama/judo_rest_api) is usually the better choice. Whether they work with this integration has not been tested. What is known about the cloud interface is collected in [docs/API.md](docs/API.md).
 
 > Not affiliated with or endorsed by JUDO Wasseraufbereitung GmbH. JUDO and the JUDO logo are trademarks of their owner. The JU-Control cloud interface is undocumented and may change at any time.
+
+## Supported devices
+
+| Device | Status |
+| --- | --- |
+| i-soft | Tested; no shut-off valve or holiday mode |
+| i-soft safe, i-soft safe+, i-soft K SAFE+, i-soft C SAFE | Should work, not tested; includes the shut-off valve and holiday mode |
+| i-soft TGA, i-soft@home, i-soft K, i-soft C | Should work, not tested; no shut-off valve or holiday mode |
+| SOFTwell P | Should work, not tested; no leakage protection |
+| Devices with the newer Connectivity-Modul WLAN | Not tested; a local integration is usually the better choice (see above) |
+
+If you use one of the untested devices, please [report](https://github.com/dMopp/ha-myjudo/issues) whether it works.
+
+## Use cases
+
+- Get a reminder before the salt runs out, or when the device reports a warning.
+- Track the water consumption of your home in the energy dashboard.
+- Switch the water scene by schedule, e.g. harder water while the garden is watered.
+- Shut off the water while you are away, on models with a shut-off valve.
 
 ## Features
 
@@ -39,6 +58,8 @@ data:
   option: watering  # normal, shower, watering, heater_filling, washing
 ```
 
+*Last device update* is disabled by default because it changes about every minute; enable it in the entity settings if you need it.
+
 Entities are only created for values your device reports (e.g. the battery only if a backup battery is fitted). Values and devices that show up later are added without a reload. Several devices on one account are supported.
 
 All texts are in English and German, using the terms of the JU-Control app (*Wunschwasserhärte*, *Salzvorrat*, *Sleepmodus*, *Wasserszene*, …).
@@ -55,6 +76,40 @@ data:
   device_id: 0123456789abcdef0123456789abcdef  # pick the JUDO device in the action editor
   amount: 25
 ```
+
+## Examples
+
+Remind you to refill salt when the supply lasts less than two weeks:
+
+```yaml
+alias: Softener salt reminder
+triggers:
+  - trigger: numeric_state
+    entity_id: sensor.judo_salt_range
+    below: 14
+actions:
+  - action: persistent_notification.create
+    data:
+      title: Water softener
+      message: The salt lasts less than two weeks. Please refill.
+```
+
+Start the garden irrigation scene every morning, for the duration set for the scene:
+
+```yaml
+alias: Garden irrigation water
+triggers:
+  - trigger: time
+    at: "05:30:00"
+actions:
+  - action: select.select_option
+    target:
+      entity_id: select.judo_water_scene
+    data:
+      option: watering
+```
+
+Your entity IDs can differ, e.g. if Home Assistant runs in another language.
 
 ## Installation
 
@@ -73,6 +128,16 @@ If you added this repository as a custom repository before it was in the store, 
 ### Manual
 
 Copy `custom_components/judo_myjudo` into your `config/custom_components` folder and restart Home Assistant.
+
+## Setup
+
+Home Assistant asks for these when you add the integration:
+
+| Field | Meaning |
+| --- | --- |
+| Username | The login name of your JU-Control account, as used in the JU-Control app. |
+| Password | The password of that account. |
+| Model | Leave on *Automatic* if unsure; it can be changed later in the options. |
 
 ## Options
 
@@ -103,9 +168,20 @@ The cloud also rejects valid logins while JUDO maintains its servers. The integr
 
 *Cloud connection* off means the device itself has lost its link to JUDO, not Home Assistant. On the tested device, the connectivity module talks TLS to `conel-ewac.judo.eu` on port 8585. If the JU-Control app shows the device as offline too, check that a firewall lets this through; strict firewalls have been seen dropping the connection because the module announces a very small TCP window.
 
-## Late answers from the cloud
+## Known limitations
+
+- **Cloud only:** without an internet connection or while JUDO's servers are down, all entities are unavailable.
+- **Offline device:** while the device has no connection to JUDO, its entities keep the last values the cloud knows. Check *Cloud connection* in automations that rely on current values.
+- **Shut-off valve:** only the safe models can shut off the water. The others only report and end leakage alarms.
+- **Last regeneration:** the cloud does not report it. Home Assistant detects it from the regeneration count, so it stays empty until the first regeneration after setup.
+
+### Late answers from the cloud
 
 The cloud reports a changed setting only with the device's next message, about a minute later. For the sleep mode and the holiday mode, Home Assistant keeps showing the value you set for 90 seconds. A change made in the JU-Control app or on the device within that time shows up correspondingly later. The leakage protection valve always shows what the cloud reports.
+
+## Removing a device
+
+A device that is no longer on your JU-Control account becomes unavailable but is not deleted by itself, because the cloud sometimes leaves out data for a moment. To delete it, open its device page and choose *Delete* in the menu (⋮). If the device comes back later, reload the integration.
 
 ## Removing the integration
 

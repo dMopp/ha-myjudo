@@ -74,11 +74,11 @@ class JudoHolidaySelect(JudoEntity, SelectEntity):
         return option
 
     async def async_select_option(self, option: str) -> None:
-        if option != HOLIDAY_LOCK and self.coordinator.needs_open_valve(
-            self.serial, self.value_key
-        ):
-            # The app ends a running holiday mode by opening the valve.
-            await self.coordinator.async_write(self.serial, CMD_OPEN_VALVE)
+        if option != HOLIDAY_LOCK:
+            self.coordinator.check_mode_known(self.serial, self.value_key)
+            if self.coordinator.needs_open_valve(self.serial, self.value_key):
+                # The app ends a running holiday mode by opening the valve.
+                await self.coordinator.async_write(self.serial, CMD_OPEN_VALVE)
         await self.coordinator.async_write(
             self.serial, CMD_HOLIDAY_MODE, str(HOLIDAY_TO_RAW[option])
         )

@@ -33,6 +33,15 @@ def no_holiday_start_delay():
         yield
 
 
+@pytest.fixture
+def enable_all_entities():
+    """Also enable entities that are disabled by default."""
+    with patch(
+        "homeassistant.helpers.entity.Entity.entity_registry_enabled_default", True
+    ):
+        yield
+
+
 def load_fixture(name: str) -> dict[str, Any]:
     return json.loads((FIXTURES / name).read_text())
 

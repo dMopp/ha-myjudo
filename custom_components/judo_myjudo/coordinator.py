@@ -265,6 +265,13 @@ class JudoCoordinator(DataUpdateCoordinator[dict[str, JudoDevice]]):
         """Whether a written value still applies; opening the valve ends modes."""
         return (serial, key) in self._held
 
+    def check_mode_known(self, serial: str, key: str) -> None:
+        """Refuse to end a mode while the cloud does not report whether it runs."""
+        if self.device(serial).values.get(key) is None:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="mode_unknown"
+            )
+
     def needs_open_valve(self, serial: str, key: str) -> bool:
         """Whether ending this mode has to open the valve.
 

@@ -9,7 +9,8 @@ from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
 from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.core import HomeAssistant, State
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 import pytest
 from pytest_homeassistant_custom_component.common import (
@@ -18,6 +19,7 @@ from pytest_homeassistant_custom_component.common import (
     mock_restore_cache_with_extra_data,
 )
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
+from pytest_homeassistant_custom_component.typing import WebSocketGenerator
 
 from custom_components.judo_myjudo.api import BASE_URL, le_hex
 from custom_components.judo_myjudo.const import (
@@ -337,6 +339,31 @@ async def test_sodium_limit(hass, setup_integration, mock_api):
     assert writes(mock_api) == [("60", "04")]
 
 
+async def test_sodium_limit_needs_raw_water_hardness(
+    hass: HomeAssistant,
+    setup_integration: MockConfigEntry,
+    aioclient_mock: AiohttpClientMocker,
+    device_data: dict[str, Any],
+    error_messages: dict[str, Any],
+) -> None:
+    """The sodium limit is not skipped while the raw water hardness is missing."""
+    hass.config_entries.async_update_entry(
+        setup_integration, options={CONF_SODIUM_INPUT: 7.74, CONF_SODIUM_LIMIT: 100}
+    )
+    eid = entity_id(hass, "number", "output_hardness")
+    device_data["data"][0]["data"][0]["data"]["790"] = None
+    mock_cloud(aioclient_mock, device_data, error_messages)
+    await setup_integration.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get(eid).state == "unknown"
+    with pytest.raises(HomeAssistantError) as exc:
+        await hass.services.async_call(
+            "number", "set_value", {ATTR_ENTITY_ID: eid, "value": 3}, blocking=True
+        )
+    assert exc.value.translation_key == "input_hardness_unknown"
+    assert writes(aioclient_mock) == []
+
+
 async def test_valve_select_button(hass, setup_integration, mock_api):
     valve = entity_id(hass, "valve", "valve")
     await hass.services.async_call(
@@ -511,6 +538,57 @@ async def test_device_removed_from_account(
         ("select", "water_scene"),
     ):
         assert state(hass, platform, key).state == "unavailable"
+
+
+@pytest.mark.parametrize(
+    ("on_account", "deleted"),
+    [
+        pytest.param(True, False, id="on_account"),
+        pytest.param(False, True, id="gone"),
+    ],
+)
+async def test_delete_device(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    device_registry: dr.DeviceRegistry,
+    setup_integration: MockConfigEntry,
+    aioclient_mock: AiohttpClientMocker,
+    device_data: dict[str, Any],
+    error_messages: dict[str, Any],
+    on_account: bool,
+    deleted: bool,
+) -> None:
+    """Only a device the cloud no longer reports can be deleted by hand."""
+    device_data["data"] = device_data["data"] * on_account
+    mock_cloud(aioclient_mock, device_data, error_messages)
+    await setup_integration.runtime_data.async_refresh()
+    [device] = dr.async_entries_for_config_entry(
+        device_registry, setup_integration.entry_id
+    )
+
+    assert await async_setup_component(hass, "config", {})
+    client = await hass_ws_client(hass)
+    # config/device_registry/remove does not exist in the oldest supported HA
+    # (2026.3); newer releases keep this command until 2027.9
+    await client.send_json_auto_id(
+        {
+            "type": "config/device_registry/remove_config_entry",
+            "config_entry_id": setup_integration.entry_id,
+            "device_id": device.id,
+        }
+    )
+    response = await client.receive_json()
+    assert response["success"] is deleted
+    assert (device_registry.async_get(device.id) is None) is deleted
+
+
+@pytest.mark.usefixtures("setup_integration")
+async def test_last_update_disabled_by_default(
+    entity_registry: er.EntityRegistry,
+) -> None:
+    entity = entity_registry.async_get("sensor.judo_last_device_update")
+    assert entity is not None
+    assert entity.disabled_by is er.RegistryEntryDisabler.INTEGRATION
 
 
 async def test_message_without_text(
