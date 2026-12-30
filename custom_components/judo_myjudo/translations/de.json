@@ -23,6 +23,16 @@
         "data_description": {
           "password": "Aktuelles Passwort des JU-Control-Kontos."
         }
+      },
+      "reconfigure": {
+        "title": "Passwort ändern",
+        "description": "Neues Passwort für {username} eingeben. Für ein anderes Konto die Integration erneut hinzufügen.",
+        "data": {
+          "password": "Passwort"
+        },
+        "data_description": {
+          "password": "Aktuelles Passwort des JU-Control-Kontos."
+        }
       }
     },
     "error": {
@@ -32,7 +42,9 @@
     },
     "abort": {
       "already_configured": "Dieses Konto ist bereits eingerichtet.",
-      "reauth_successful": "Anmeldung aktualisiert."
+      "already_in_progress": "Die Einrichtung läuft bereits.",
+      "reauth_successful": "Anmeldung aktualisiert.",
+      "reconfigure_successful": "Anmeldung aktualisiert."
     }
   },
   "options": {
@@ -70,11 +82,17 @@
     "sodium_limit": {
       "message": "Diese Härte ergäbe {sodium} mg/L Natrium (Grenzwert {limit} mg/L). Mindestens {minimum} °dH wählen."
     },
+    "input_hardness_unknown": {
+      "message": "Das Gerät meldet gerade keine Rohwasserhärte, daher lässt sich der Natrium-Grenzwert nicht prüfen. Später erneut versuchen."
+    },
     "invalid_device": {
       "message": "Das gewählte Gerät gehört nicht zu JUDO myjudo."
     },
     "entry_not_loaded": {
       "message": "JUDO myjudo ist für das gewählte Gerät nicht geladen."
+    },
+    "mode_unknown": {
+      "message": "Das Gerät meldet gerade nicht, ob dieser Modus läuft. Später erneut versuchen."
     },
     "salt_stock_unknown": {
       "message": "Das Gerät meldet keinen Salzvorrat."

@@ -7,6 +7,19 @@ release note.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-30
+
+### Added
+- A device that is no longer on your JU-Control account can be deleted on its device page. Before, it stayed in Home Assistant with unavailable entities.
+- Home Assistant finds JUDO's older connectivity module in your network and offers to set up the integration. You still log in with your JU-Control account.
+- The password can be changed at any time with *Reconfigure* in the menu (⋮) of the entry, without waiting for Home Assistant to ask for it.
+- README: supported devices, use cases, automation examples, known limitations and the fields asked for during setup.
+
+### Changed
+- If the cloud leaves out a single value, its entity now shows *unknown* instead of *unavailable*. *Unavailable* now means that the cloud cannot be reached or the device is not reported. Check automations that react to `unavailable`.
+- While the cloud does not report whether the sleep mode or holiday mode is running, ending it is refused with a message. The same goes for changing the desired water hardness while a sodium check is set up and the raw water hardness is missing.
+- *Last device update* is disabled by default for new installations, because it changes about every minute. Existing installations keep it.
+
 ## [0.8.0] - 2026-12-25
 
 ### ⚠️ BREAKING CHANGE ⚠️
@@ -242,6 +255,7 @@ Brought in line with Home Assistant's official integration rules (core `AGENTS.m
 ### Added
 - First version: sensors, settings, valve, holiday mode and regeneration of JUDO water softeners through the myjudo.eu cloud
 
+[0.9.0]: https://github.com/dMopp/ha-myjudo/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/dMopp/ha-myjudo/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/dMopp/ha-myjudo/compare/v0.6.4...v0.7.0
 [0.6.4]: https://github.com/dMopp/ha-myjudo/compare/v0.6.3...v0.6.4

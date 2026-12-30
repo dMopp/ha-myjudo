@@ -28,7 +28,8 @@ also show up in this cloud has not been tested.
 On the tested device, the connectivity module itself talks TLS to
 `conel-ewac.judo.eu` on port **8585** (DNS round robin over two addresses). This
 link is separate from the interface above: if the device shows as offline in the
-cloud, check this one.
+cloud, check this one. In the local network the module reports a DHCP host name
+of `EWAC` plus the last six digits of its MAC address.
 
 ## Requests
 

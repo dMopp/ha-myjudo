@@ -114,6 +114,7 @@ def test_actions_are_translated() -> None:
     assert icons["services"].keys() == services.keys()
 
 
+@pytest.mark.usefixtures("enable_all_entities")
 async def test_entities_are_translated(
     hass: HomeAssistant, setup_integration: MockConfigEntry
 ) -> None:

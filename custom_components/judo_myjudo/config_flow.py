@@ -26,6 +26,7 @@ from homeassistant.helpers.selector import (
     TextSelectorConfig,
     TextSelectorType,
 )
+from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 import voluptuous as vol
 
 from .api import JudoAuthError, JudoClient, JudoError
@@ -114,6 +115,17 @@ class JudoConfigFlow(ConfigFlow, domain=DOMAIN):
             errors=errors,
         )
 
+    async def async_step_dhcp(
+        self, discovery_info: DhcpServiceInfo
+    ) -> ConfigFlowResult:
+        """Offer the setup when a connectivity module is found in the network.
+
+        The module does not tell its account or serial number, so it cannot be
+        matched to an existing entry; only offer it while there is none.
+        """
+        await self._async_handle_discovery_without_unique_id()
+        return await self.async_step_user()
+
     async def async_step_reauth(
         self, entry_data: Mapping[str, Any]
     ) -> ConfigFlowResult:
@@ -122,8 +134,25 @@ class JudoConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_reauth_confirm(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        return await self._async_change_password(
+            "reauth_confirm", self._get_reauth_entry(), user_input
+        )
+
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Change the password; another username is another account."""
+        return await self._async_change_password(
+            "reconfigure", self._get_reconfigure_entry(), user_input
+        )
+
+    async def _async_change_password(
+        self,
+        step_id: str,
+        entry: JudoConfigEntry,
+        user_input: dict[str, Any] | None,
+    ) -> ConfigFlowResult:
         errors: dict[str, str] = {}
-        entry = self._get_reauth_entry()
         if user_input is not None:
             username = entry.data[CONF_USERNAME]
             if not (error := await self._validate(username, user_input[CONF_PASSWORD])):
@@ -132,7 +161,7 @@ class JudoConfigFlow(ConfigFlow, domain=DOMAIN):
                 )
             errors["base"] = error
         return self.async_show_form(
-            step_id="reauth_confirm",
+            step_id=step_id,
             data_schema=vol.Schema(
                 {vol.Required(CONF_PASSWORD): USER_SCHEMA.schema[CONF_PASSWORD]}
             ),

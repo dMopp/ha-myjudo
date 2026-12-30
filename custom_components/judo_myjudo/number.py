@@ -20,7 +20,7 @@ from homeassistant.const import (
     UnitOfVolumeFlowRate,
 )
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .api import (
@@ -83,6 +83,7 @@ async def _write_sleep_mode(
     if hours == 0:
         # Opening the valve ends the sleep mode. Without an active sleep mode
         # it must not reopen a valve closed by the leakage protection.
+        coordinator.check_mode_known(serial, "sleep_mode")
         if coordinator.needs_open_valve(serial, "sleep_mode"):
             await coordinator.async_write(serial, CMD_OPEN_VALVE)
         return
@@ -107,6 +108,10 @@ async def _write_hardness(
     options = coordinator.config_entry.options
     sodium_input = options.get(CONF_SODIUM_INPUT, DEFAULT_SODIUM_INPUT)
     input_hardness = coordinator.data[serial].values.get("input_hardness")
+    if sodium_input and input_hardness is None:
+        raise HomeAssistantError(
+            translation_domain=DOMAIN, translation_key="input_hardness_unknown"
+        )
     if sodium_input and input_hardness:
         limit = options.get(CONF_SODIUM_LIMIT, DEFAULT_SODIUM_LIMIT)
         sodium = (input_hardness - target) * SODIUM_PER_DH + sodium_input

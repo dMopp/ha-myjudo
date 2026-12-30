@@ -95,7 +95,12 @@ TIMESTAMPS: tuple[JudoTimestampDescription, ...] = (
         key="last_message_time",
         value_fn=lambda d: d.message.timestamp if d.message else None,
     ),
-    JudoTimestampDescription(key="last_update", value_fn=lambda d: d.last_update),
+    # Changes with every message of the device, about once a minute
+    JudoTimestampDescription(
+        key="last_update",
+        value_fn=lambda d: d.last_update,
+        entity_registry_enabled_default=False,
+    ),
 )
 
 

@@ -270,6 +270,20 @@ TEXT = {
                     ),
                 },
             },
+            "reconfigure": {
+                "title": ("Change password", "Passwort ändern"),
+                "description": (
+                    "Enter the new password for {username}. For another account, add the integration again.",
+                    "Neues Passwort für {username} eingeben. Für ein anderes Konto die Integration erneut hinzufügen.",
+                ),
+                "data": {"password": ("Password", "Passwort")},
+                "data_description": {
+                    "password": (
+                        "The current password of your JU-Control account.",
+                        "Aktuelles Passwort des JU-Control-Kontos.",
+                    ),
+                },
+            },
         },
         "error": {
             "invalid_auth": (
@@ -287,7 +301,12 @@ TEXT = {
                 "This account is already set up.",
                 "Dieses Konto ist bereits eingerichtet.",
             ),
+            "already_in_progress": (
+                "The setup is already in progress.",
+                "Die Einrichtung läuft bereits.",
+            ),
             "reauth_successful": ("Login updated.", "Anmeldung aktualisiert."),
+            "reconfigure_successful": ("Login updated.", "Anmeldung aktualisiert."),
         },
     },
     "options": {
@@ -340,6 +359,10 @@ TEXT = {
             "This hardness would give {sodium} mg/L sodium (limit {limit} mg/L). Choose at least {minimum} °dH.",
             "Diese Härte ergäbe {sodium} mg/L Natrium (Grenzwert {limit} mg/L). Mindestens {minimum} °dH wählen.",
         ),
+        "input_hardness_unknown": (
+            "The device does not report the raw water hardness at the moment, so the sodium limit cannot be checked. Try again later.",
+            "Das Gerät meldet gerade keine Rohwasserhärte, daher lässt sich der Natrium-Grenzwert nicht prüfen. Später erneut versuchen.",
+        ),
         "invalid_device": (
             "The selected device does not belong to JUDO myjudo.",
             "Das gewählte Gerät gehört nicht zu JUDO myjudo.",
@@ -347,6 +370,10 @@ TEXT = {
         "entry_not_loaded": (
             "JUDO myjudo is not loaded for the selected device.",
             "JUDO myjudo ist für das gewählte Gerät nicht geladen.",
+        ),
+        "mode_unknown": (
+            "The device does not report at the moment whether this mode is running. Try again later.",
+            "Das Gerät meldet gerade nicht, ob dieser Modus läuft. Später erneut versuchen.",
         ),
         "salt_stock_unknown": (
             "The device does not report its salt supply.",

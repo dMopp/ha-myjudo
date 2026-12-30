@@ -11,6 +11,7 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.device_registry import DeviceEntry
 from homeassistant.helpers.typing import ConfigType
 
 from .api import JudoClient
@@ -78,3 +79,16 @@ async def async_migrate_entry(hass: HomeAssistant, entry: JudoConfigEntry) -> bo
 async def async_unload_entry(hass: HomeAssistant, entry: JudoConfigEntry) -> bool:
     """Unload a config entry."""
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def async_remove_config_entry_device(
+    hass: HomeAssistant, entry: JudoConfigEntry, device_entry: DeviceEntry
+) -> bool:
+    """Allow deleting devices the cloud no longer reports.
+
+    They are not deleted automatically: an incomplete answer can lack a device.
+    """
+    return not any(
+        domain == DOMAIN and serial in entry.runtime_data.data
+        for domain, serial in device_entry.identifiers
+    )

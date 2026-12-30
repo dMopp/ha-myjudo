@@ -7,6 +7,7 @@ from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import ATTR_ENTITY_ID, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant, State
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 import pytest
@@ -246,7 +247,11 @@ async def test_valve_alarm_shows_at_once(
 
 
 @pytest.mark.parametrize("dt", ["0x32", "0x33"])
-@pytest.mark.parametrize("restart", [False, True])
+@pytest.mark.parametrize(
+    ("restart", "sleep_state"),
+    # After a restart the entity is only created once its value is reported
+    [(False, STATE_UNKNOWN), (True, STATE_UNAVAILABLE)],
+)
 async def test_layout_kept_without_register_792(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
@@ -255,6 +260,7 @@ async def test_layout_kept_without_register_792(
     device_data: dict[str, Any],
     error_messages: dict[str, Any],
     restart: bool,
+    sleep_state: str,
     dt: str,
 ) -> None:
     """Without its leakage data an i-soft is not read as a SOFTwell P."""
@@ -268,7 +274,35 @@ async def test_layout_kept_without_register_792(
         await hass.config_entries.async_reload(config_entry.entry_id)
     await poll(hass, freezer)
     assert hass.states.get(TOTAL_WATER).state == total
-    assert hass.states.get("number.judo_sleep_mode").state == STATE_UNAVAILABLE
+    assert hass.states.get(SLEEP).state == sleep_state
+
+
+@pytest.mark.usefixtures("setup_integration")
+async def test_missing_values_are_unknown(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    aioclient_mock: AiohttpClientMocker,
+    device_data: dict[str, Any],
+    error_messages: dict[str, Any],
+) -> None:
+    """Values missing in an answer are unknown, and modes cannot be ended blindly."""
+    registers(device_data)["792"] = None
+    mock_cloud(aioclient_mock, device_data, error_messages)
+    await poll(hass, freezer)
+    for entity_id in (HOLIDAY, SLEEP, VALVE):
+        assert hass.states.get(entity_id).state == STATE_UNKNOWN
+
+    with pytest.raises(HomeAssistantError) as sleep_error:
+        await set_sleep(hass, 0)
+    with pytest.raises(HomeAssistantError) as holiday_error:
+        await select_holiday(hass, "off")
+    assert sleep_error.value.translation_key == "mode_unknown"
+    assert holiday_error.value.translation_key == "mode_unknown"
+    assert writes(aioclient_mock) == []
+
+    # Shutting off the water does not depend on the current mode
+    await select_holiday(hass, "lock")
+    assert writes(aioclient_mock) == [("77", "9"), ("77", "")]
 
 
 @pytest.mark.parametrize("missing", ["devices", "register_792", "all_registers"])
@@ -303,7 +337,7 @@ async def test_entities_added_later(
     assert hass.states.get(VALVE).state == "open"
     count = len(hass.states.async_all())
     await poll(hass, freezer)
-    assert len(hass.states.async_all()) == count == 32
+    assert len(hass.states.async_all()) == count == 31
 
 
 async def test_written_value_adds_no_entity(
@@ -401,8 +435,8 @@ async def test_missing_counters_and_messages(
     registers(device_data)["791"] = None
     mock_cloud(aioclient_mock, device_data, {"status": "ok", "data": []})
     await poll(hass, freezer)
-    assert hass.states.get("sensor.judo_hard_water").state == STATE_UNAVAILABLE
-    assert hass.states.get(LAST_REGENERATION).state == STATE_UNAVAILABLE
+    assert hass.states.get("sensor.judo_hard_water").state == STATE_UNKNOWN
+    assert hass.states.get(LAST_REGENERATION).state == STATE_UNKNOWN
     message = hass.states.get(LAST_MESSAGE)
     assert message.state == STATE_UNKNOWN
     assert "message_id" not in message.attributes
