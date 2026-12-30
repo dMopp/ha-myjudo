@@ -7,6 +7,9 @@ release note.
 
 ## [Unreleased]
 
+### Added
+- README: badge for the Integration Quality Scale (Gold, self-assessed), with the status of every rule in `quality_scale.yaml`.
+
 ## [0.9.0] - 2026-12-30
 
 ### Added

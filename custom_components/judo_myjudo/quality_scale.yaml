@@ -1,0 +1,86 @@
+# Self-assessment against the Home Assistant Integration Quality Scale.
+# Home Assistant does not rate custom integrations.
+rules:
+  # Bronze
+  action-setup: done
+  appropriate-polling: done
+  brands:
+    status: done
+    comment: The images are in the brand folder of the integration.
+  common-modules: done
+  config-flow: done
+  config-flow-test-coverage: done
+  dependency-transparency:
+    status: exempt
+    comment: No external dependencies; the client is part of the integration (see api.py).
+  docs-actions: done
+  docs-conditions:
+    status: exempt
+    comment: The integration does not provide conditions.
+  docs-high-level-description: done
+  docs-installation-instructions: done
+  docs-removal-instructions: done
+  docs-triggers:
+    status: exempt
+    comment: The integration does not provide triggers.
+  entity-event-setup: done
+  entity-unique-id: done
+  has-entity-name: done
+  runtime-data: done
+  test-before-configure: done
+  test-before-setup: done
+  unique-config-entry: done
+
+  # Silver
+  action-exceptions: done
+  config-entry-unloading: done
+  docs-configuration-parameters: done
+  docs-installation-parameters: done
+  entity-unavailable: done
+  integration-owner: done
+  log-when-unavailable: done
+  parallel-updates: done
+  reauthentication-flow: done
+  test-coverage: done
+
+  # Gold
+  devices: done
+  diagnostics: done
+  discovery: done
+  discovery-update-info:
+    status: exempt
+    comment: The integration talks to the cloud and stores no address of the device.
+  docs-data-update: done
+  docs-examples: done
+  docs-known-limitations: done
+  docs-supported-devices: done
+  docs-supported-functions: done
+  docs-troubleshooting: done
+  docs-use-cases: done
+  dynamic-devices: done
+  entity-category: done
+  entity-device-class: done
+  entity-disabled-by-default: done
+  entity-translations: done
+  exception-translations: done
+  icon-translations:
+    status: exempt
+    comment: The entities use the icons of their platform and device class, no custom ones.
+  reconfiguration-flow:
+    status: done
+    comment: Changes the password; the other settings are options.
+  repair-issues:
+    status: exempt
+    comment: There is no case that needs a repair issue; rejected logins start the reauthentication flow.
+  stale-devices:
+    status: done
+    comment: Devices are deleted by hand, because an incomplete cloud answer can lack a device.
+
+  # Platinum
+  async-dependency:
+    status: exempt
+    comment: No external dependencies; the built-in client is async.
+  inject-websession: done
+  strict-typing:
+    status: done
+    comment: mypy --strict runs in CI with the settings in pyproject.toml.

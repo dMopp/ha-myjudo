@@ -6,6 +6,7 @@
 [![Release](https://img.shields.io/github/v/release/dMopp/ha-myjudo)](https://github.com/dMopp/ha-myjudo/releases)
 [![Validate](https://github.com/dMopp/ha-myjudo/actions/workflows/validate.yaml/badge.svg)](https://github.com/dMopp/ha-myjudo/actions/workflows/validate.yaml)
 [![Tests](https://github.com/dMopp/ha-myjudo/actions/workflows/test.yaml/badge.svg)](https://github.com/dMopp/ha-myjudo/actions/workflows/test.yaml)
+[![Quality Scale: Gold (self-assessed)](https://img.shields.io/badge/Quality%20Scale-Gold%20%28self--assessed%29-D4AF37)](custom_components/judo_myjudo/quality_scale.yaml)
 [![Discord](https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white)](https://discord.gg/zHqg7uDzJZ)
 
 Unofficial Home Assistant integration for JUDO water softeners (e.g. **i-soft**, **i-soft safe**, **i-soft safe+**, **SOFTwell P**) that are connected to JUDO's **JU-Control** cloud, the same service the [JU-Control app](https://www.ju-control.app) uses.
