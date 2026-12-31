@@ -154,7 +154,7 @@ If you change the password of your JU-Control account, enter the new one with *R
 
 ## Update interval
 
-The JU-Control cloud is polled every 30 seconds. Following the Home Assistant integration rules, the interval is not an option of the integration: Home Assistant has its own built-in way to set any interval, and it works the same for every polling integration.
+The JU-Control cloud is polled every 60 seconds, about as often as the tested device reports to it. Following the Home Assistant integration rules, the interval is not an option of the integration: Home Assistant has its own built-in way to set any interval, and it works the same for every polling integration.
 
 To poll less often (or at times of your choice):
 

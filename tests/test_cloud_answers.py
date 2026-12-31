@@ -19,7 +19,7 @@ from pytest_homeassistant_custom_component.common import (
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.judo_myjudo.api import BASE_URL
-from custom_components.judo_myjudo.const import DOMAIN
+from custom_components.judo_myjudo.const import DOMAIN, SCAN_INTERVAL
 
 from .conftest import LOGIN_REJECTED, SERIAL, async_setup, mock_cloud, writes
 
@@ -43,11 +43,20 @@ def set_byte(device_data: dict[str, Any], start: int, value: int) -> None:
 
 
 async def poll(
-    hass: HomeAssistant, freezer: FrozenDateTimeFactory, seconds: int = 31
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    seconds: float = SCAN_INTERVAL.total_seconds() + 1,
 ) -> None:
     freezer.tick(timedelta(seconds=seconds))
     async_fire_time_changed(hass)
     await hass.async_block_till_done(wait_background_tasks=True)
+
+
+async def refresh(hass: HomeAssistant) -> None:
+    """Extra update before the next poll, as the update entity action does."""
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
 
 
 async def select_holiday(hass: HomeAssistant, option: str) -> None:
@@ -209,7 +218,7 @@ async def test_lock_survives_empty_answer(
     mock_cloud(aioclient_mock, {**device_data, "data": []}, error_messages)
     await poll(hass, freezer)
     mock_cloud(aioclient_mock, device_data, error_messages)
-    await poll(hass, freezer)
+    await refresh(hass)
     assert hass.states.get(HOLIDAY).state == "lock"
     await select_holiday(hass, "off")
     assert writes(aioclient_mock) == [("73", ""), ("77", "0")]

@@ -10,6 +10,9 @@ release note.
 ### Added
 - README: badge for the Integration Quality Scale (Gold, self-assessed), with the status of every rule in `quality_scale.yaml`.
 
+### Changed
+- The cloud is polled every 60 seconds instead of every 30. The tested device reports only once a minute, so half of the requests brought nothing new. A change can show up to 30 seconds later than before.
+
 ## [0.9.0] - 2026-12-30
 
 ### Added
