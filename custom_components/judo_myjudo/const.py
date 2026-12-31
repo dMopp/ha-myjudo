@@ -23,7 +23,8 @@ CONF_SODIUM_LIMIT: Final = "sodium_limit"
 
 # Polling is not user-configurable (Home Assistant integration rules); use the
 # homeassistant.update_entity action for extra updates.
-SCAN_INTERVAL: Final = timedelta(seconds=30)
+# The device reports to the cloud once a minute; polling faster returns the same data.
+SCAN_INTERVAL: Final = timedelta(seconds=60)
 DEFAULT_SODIUM_INPUT: Final = 0.0
 DEFAULT_SODIUM_LIMIT: Final = 200.0
 # Sodium added per °dH of softening (mg/L)

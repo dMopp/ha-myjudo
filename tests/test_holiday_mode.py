@@ -23,6 +23,7 @@ from .test_cloud_answers import (
     HOLIDAY,
     VALVE,
     poll,
+    refresh,
     registers,
     select_holiday,
     set_byte,
@@ -253,7 +254,8 @@ async def test_alarm_survives_incomplete_answer(cloud: Cloud) -> None:
     await cloud.report(0x81, 0x03)
     incomplete = copy.deepcopy(cloud.data)
     del registers(incomplete)["792"]
-    await cloud.report_data(incomplete)
+    mock_cloud(cloud.mock, incomplete, cloud.messages)
+    await refresh(cloud.hass)
     assert await cloud.select("off") == [("77", "0")]
 
 
